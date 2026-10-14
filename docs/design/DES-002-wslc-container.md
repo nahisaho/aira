@@ -19,5 +19,6 @@
 | WSLC-3 | `.wslc-cache` 欠如時に `build` が明確なエラーで即終了する | キャッシュ無しで build が長時間走って失敗 | `scripts/wslc.sh build` (キャッシュ無し) が exit 1 |
 | WSLC-4 | `run` は named volume `aira-data` / `aira-projects` を使い 3000 を公開する | bind mount になりデータが失われる | `scripts/wslc.test.sh` が run 引数を検査 (`--dry-run`) |
 | WSLC-5 | イメージ起動後 `/api/health` が 200 | build 成功でも起動時に copilot が無い | `scripts/wslc.sh smoke` |
+| WSLC-6 | JupyterLab がブラウザから到達できる (8888 公開 + `AIRA_JUPYTER_BIND=0.0.0.0`) | 既定の 127.0.0.1 バインド/未公開で iframe が開かない | `scripts/wslc.test.sh`、`curl :8888/lab` が 302 |
 
 不適用ステージ: trusted inputs (ユーザー入力なし、固定パッケージ名のみ)。

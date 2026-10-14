@@ -258,7 +258,7 @@ WSL 側で依存を先に取得してオフラインでインストールしま�
 ```bash
 npm run wslc:prepare   # .wslc-cache/ に npm キャッシュと pip wheel を取得 (~500MB)
 npm run wslc:build     # Dockerfile.wslc でビルド (aira:wslc)
-npm run wslc:run       # http://localhost:3000 (named volume: aira-data / aira-projects)
+npm run wslc:run       # http://localhost:3000 (named volume: aira-data / aira-projects)。JupyterLab は 8888 番
 npm run wslc:smoke     # /api/health を確認
 npm run wslc:stop
 ```

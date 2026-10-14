@@ -68,6 +68,7 @@ case "${1:-}" in
     ;;
   run)
     wslc run -d --name "$NAME" -p "$PORT:3000" \
+      -p 8888:8888 -e AIRA_JUPYTER_BIND=0.0.0.0 \
       -v aira-data:/app/data -v aira-projects:/app/projects "$IMAGE"
     ;;
   stop)

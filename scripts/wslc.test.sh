@@ -23,6 +23,10 @@ check "WSLC-4 named volumes" 'echo "$run" | grep -q -- "-v aira-data:/app/data" 
 check "WSLC-4 port 3000" 'echo "$run" | grep -q -- "-p 3000:3000"'
 check "WSLC-4 no bind mount" '! echo "$run" | grep -q -- "-v /"'
 
+# WSLC-6: JupyterLab must be reachable from the browser
+check "WSLC-6 jupyter port 8888" 'echo "$run" | grep -q -- "-p 8888:8888"'
+check "WSLC-6 jupyter bind 0.0.0.0" 'echo "$run" | grep -q -- "-e AIRA_JUPYTER_BIND=0.0.0.0"'
+
 # WSLC-1: only cp311 / pure-python wheels (cache present only)
 if [ -d .wslc-cache/wheels ]; then
   check "WSLC-1 no cp314/cp312 wheels" '! ls .wslc-cache/wheels | grep -E "cp31[2-9][0-9]*-cp31[2-9]"'
