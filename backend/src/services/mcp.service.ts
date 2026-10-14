@@ -495,6 +495,10 @@ function injectJupyterRuntime(
   env.RUNTIME_TOKEN = token;
   env.DOCUMENT_URL = url;
   env.DOCUMENT_TOKEN = token;
+  // jupyter-mcp-server >= 1.30 takes the runtime connection from JUPYTER_*;
+  // without it the server connects unauthenticated and gets 403.
+  env.JUPYTER_URL = url;
+  env.JUPYTER_TOKEN = token;
   env.DOCUMENT_ID = notebookPath;
 
   // args stays as ['--transport', 'stdio'] — connection details flow via env.

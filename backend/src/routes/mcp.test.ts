@@ -352,6 +352,9 @@ describe('generateTempConfig — jupyter runtime injection', () => {
     expect(jp.env.RUNTIME_TOKEN).toBe('fake-jupyter-token');
     expect(jp.env.DOCUMENT_URL).toBe('http://127.0.0.1:8889');
     expect(jp.env.DOCUMENT_TOKEN).toBe('fake-jupyter-token');
+    // jupyter-mcp-server >= 1.30 reads JUPYTER_URL/JUPYTER_TOKEN for the runtime
+    expect(jp.env.JUPYTER_URL).toBe('http://127.0.0.1:8889');
+    expect(jp.env.JUPYTER_TOKEN).toBe('fake-jupyter-token');
     expect(jp.env.DOCUMENT_ID).toBe(notebookPath);
     // Connection flows via env now; no --notebook-path (that arg does not exist)
     expect(jp.args).not.toContain('--notebook-path');
