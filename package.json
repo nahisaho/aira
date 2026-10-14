@@ -18,6 +18,12 @@
     "format": "npm run format --workspaces --if-present",
     "format:check": "npm run format:check --workspaces --if-present",
     "docker:build": "docker build -t aira:latest .",
+    "wslc:prepare": "bash scripts/wslc.sh prepare",
+    "wslc:build": "bash scripts/wslc.sh build",
+    "wslc:run": "bash scripts/wslc.sh run",
+    "wslc:stop": "bash scripts/wslc.sh stop",
+    "wslc:smoke": "bash scripts/wslc.sh smoke",
+    "test:wslc": "bash scripts/wslc.test.sh",
     "docker:run": "docker run -p 3000:3000 -v aira-data:/app/data -v aira-projects:/app/projects aira:latest"
   },
   "engines": {

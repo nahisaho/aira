@@ -250,6 +250,19 @@ npm run build
 docker build -t aira-app .
 ```
 
+#### WSL Container (wslc) で起動する
+
+Windows の `wslc`（WSL 3.0.3+）で動かします。`wslc` の VM から npm / PyPI に届かない環境でもビルドできるよう、
+WSL 側で依存を先に取得してオフラインでインストールします（要 `uv`、設計: `docs/design/DES-002-wslc-container.md`）。
+
+```bash
+npm run wslc:prepare   # .wslc-cache/ に npm キャッシュと pip wheel を取得 (~500MB)
+npm run wslc:build     # Dockerfile.wslc でビルド (aira:wslc)
+npm run wslc:run       # http://localhost:3000 (named volume: aira-data / aira-projects)
+npm run wslc:smoke     # /api/health を確認
+npm run wslc:stop
+```
+
 ### テスト
 
 ```bash

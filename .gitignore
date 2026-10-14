@@ -50,3 +50,6 @@ agents-cache/
 # Windows Zone.Identifier metadata
 *:Zone.Identifier
 *:sec.endpointdlp
+
+# wslc offline cache (scripts/wslc.sh prepare)
+.wslc-cache/
