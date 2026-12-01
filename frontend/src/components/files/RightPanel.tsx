@@ -7,12 +7,11 @@ import { useChatStore } from '../../stores/chat';
 import { useT } from '../../useT';
 import { type TranslationKey } from '../../i18n';
 import { filesApi, runsApi } from '../../api/client';
-import { FileViewerModal } from './FileViewerModal';
 import { NotebookPane } from './NotebookPane';
 import { ValidationModal } from './ValidationModal';
 import { SkillRoutingPane } from './SkillRoutingPane';
 
-export function RightPanel() {
+export function RightPanel({ onViewFile }: { onViewFile: (file: { id: string; path: string }) => void }) {
   const activeProjectId = useProjectStore((s) => s.activeProjectId);
   const theme = usePreferencesStore((s) => s.theme);
   const t = useT();
@@ -23,7 +22,6 @@ export function RightPanel() {
   const runStatus = useChatStore((s) => s.runStatus);
   const light = theme === 'light';
 
-  const [viewingFile, setViewingFile] = useState<{ id: string; path: string } | null>(null);
   const [tab, setTab] = useState<'files' | 'notebook' | 'routing'>('files');
   const [validating, setValidating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,6 +64,8 @@ export function RightPanel() {
       </div>
     );
   }
+
+  const visibleFiles = files.filter(file => !file.file_path.split(/[\\/]/).includes('.gitignore'));
 
   return (
     <div className="flex flex-col h-full">
@@ -199,7 +199,11 @@ export function RightPanel() {
       {/* Output Files (agent-generated) */}
       <section className="mb-4">
         {(() => {
-          const outputFiles = files.filter(f => f.source !== 'upload');
+          const outputFiles = visibleFiles.filter(f => f.source !== 'upload').sort((a, b) => {
+            const nameA = a.file_path.split('/').pop() || a.file_path;
+            const nameB = b.file_path.split('/').pop() || b.file_path;
+            return nameA.localeCompare(nameB) || a.file_path.localeCompare(b.file_path);
+          });
           return (
             <>
               <div className="flex items-center justify-between mb-2">
@@ -223,7 +227,7 @@ export function RightPanel() {
               <div className="space-y-1">
                 {outputFiles.map((file) => (
                   <FileEntry key={file.id} file={file} light={light} projectId={activeProjectId} t={t}
-                    onView={() => setViewingFile({ id: file.id, path: file.file_path })}
+                    onView={() => onViewFile({ id: file.id, path: file.file_path })}
                     onDelete={() => handleDelete(file.id)}
                   />
                 ))}
@@ -239,7 +243,7 @@ export function RightPanel() {
       {/* Input Files (user-uploaded) */}
       <section>
         {(() => {
-          const inputFiles = files.filter(f => f.source === 'upload');
+          const inputFiles = visibleFiles.filter(f => f.source === 'upload');
           return (
             <>
               <div className="flex items-center justify-between mb-2">
@@ -260,7 +264,7 @@ export function RightPanel() {
               <div className="space-y-1">
                 {inputFiles.map((file) => (
                   <FileEntry key={file.id} file={file} light={light} projectId={activeProjectId} t={t}
-                    onView={() => setViewingFile({ id: file.id, path: file.file_path })}
+                    onView={() => onViewFile({ id: file.id, path: file.file_path })}
                     onDelete={() => handleDelete(file.id)}
                   />
                 ))}
@@ -280,16 +284,6 @@ export function RightPanel() {
         })()}
       </section>
     </div>
-      )}
-
-      {/* File Viewer Modal — shared across tabs */}
-      {viewingFile && (
-        <FileViewerModal
-          projectId={activeProjectId}
-          fileId={viewingFile.id}
-          filePath={viewingFile.path}
-          onClose={() => setViewingFile(null)}
-        />
       )}
 
       {/* Provenance Validator Modal (v3.2.0) */}

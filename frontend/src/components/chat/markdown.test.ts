@@ -55,6 +55,27 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('display="block"');
   });
 
+  it('renders mhchem reactions as MathML in inline and display math', () => {
+    for (const markdown of [
+      'Reaction: $\\ce{2H2 + O2 -> 2H2O}$.',
+      '$$\n\\ce{2H2 + O2 -> 2H2O}\n$$',
+      '\\(\\ce{H2O}\\)',
+      '\\[\n\\ce{H2O}\n\\]',
+    ]) {
+      const html = renderMarkdown(markdown);
+      expect(html).toContain('<math');
+      expect(html).toContain('<msub>');
+      expect(html).not.toContain('katex-error');
+    }
+  });
+
+  it('marks SMILES code blocks for molecule rendering while escaping their source', () => {
+    const html = renderMarkdown('```smiles\nCCO <img onerror="alert(1)">\n```');
+    expect(html).toContain('smiles-source');
+    expect(html).toContain('CCO &lt;img');
+    expect(html).not.toContain('<img');
+  });
+
   it('does not enable trusted KaTeX HTML commands', () => {
     const html = renderMarkdown('$\\href{javascript:alert(1)}{click}$');
     expect(html).not.toContain('<a ');

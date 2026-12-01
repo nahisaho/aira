@@ -3,7 +3,7 @@
 > Web ベースの AI Research Assistant
 > GitHub Copilot CLI をエージェントエンジンとして使用
 > Jupyter カーネルでステートフルな Python 実行 + 計算的プロベナンス検証
-> **v3.2.1**
+> **v3.18.0**
 
 ## 概要
 
@@ -116,6 +116,16 @@ docker run -d \
 | **🐍 Stateful Python (Jupyter MCP)** | プロジェクトごとに JupyterLab カーネルを保持、エージェントの解析が state を跨いで継続(v3.0+) |
 | **📓 JupyterLab GUI 統合** | AIRA UI 内のノートブックタブで iframe 表示、エージェントが書いた cell を人間が直接編集・実行可(v3.1+) |
 | **🔬 Computational Provenance** | 数値→`[cell:<id>]` 引用 linter、再現性ゲート 4 種(seed/env/no-error/coverage)、`notebook.ipynb` の自動 trace、`data/raw/` 規約による出自管理(v3.2+) |
+
+チャットと Markdown ファイルでは、`smiles` コードブロックで分子構造を表示できます。
+
+````markdown
+```smiles
+CCO
+```
+````
+
+化学式・反応式は mhchem 構文を数式区切り内に記述します（例: `$\ce{2H2 + O2 -> 2H2O}$`）。
 
 ### MCP サーバー連携
 

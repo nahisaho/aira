@@ -6,14 +6,13 @@ import { usePreferencesStore } from '../../stores/preferences';
 import { wsClient } from '../../api/ws';
 import * as XLSX from 'xlsx';
 
-interface FileViewerModalProps {
+interface FileViewerProps {
   projectId: string;
   fileId: string;
   filePath: string;
-  onClose: () => void;
 }
 
-export function FileViewerModal({ projectId, fileId, filePath, onClose }: FileViewerModalProps) {
+export function FileViewer({ projectId, fileId, filePath }: FileViewerProps) {
   const [content, setContent] = useState<string | null>(null);
   const [sheets, setSheets] = useState<{ name: string; html: string }[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
@@ -77,40 +76,26 @@ export function FileViewerModal({ projectId, fileId, filePath, onClose }: FileVi
       }
     });
     return unsub;
-  }, [projectId, fileId, isImage, isExcel]);
+  }, [projectId, fileId, isImage, isPdf, isExcel]);
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" onClick={onClose}>
-      <div
-        className={`rounded-lg w-[80vw] max-h-[80vh] flex flex-col ${
-          light ? 'bg-white' : 'bg-gray-800'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className={`h-full min-h-0 flex flex-col ${light ? 'bg-white' : 'bg-gray-800'}`}>
         {/* Header */}
         <div className={`flex items-center justify-between px-4 py-3 border-b ${
           light ? 'border-gray-200' : 'border-gray-700'
         }`}>
           <span className={`text-sm truncate ${light ? 'text-gray-700' : 'text-gray-300'}`}>{filePath}</span>
-          <div className="flex gap-2">
-            <a
-              href={filesApi.downloadUrl(projectId, fileId)}
-              download
-              className="text-xs text-blue-400 hover:text-blue-300"
-            >
-              ⬇ Download
-            </a>
-            <button
-              onClick={onClose}
-              className={`text-lg ${light ? 'text-gray-400 hover:text-gray-600' : 'text-gray-400 hover:text-gray-200'}`}
-            >
-              ✕
-            </button>
-          </div>
+          <a
+            href={filesApi.downloadUrl(projectId, fileId)}
+            download
+            className="text-xs text-blue-400 hover:text-blue-300"
+          >
+            ⬇ Download
+          </a>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 min-h-0 overflow-auto p-4">
           {loading && <p className={`text-sm ${light ? 'text-gray-400' : 'text-gray-500'}`}>Loading...</p>}
           {error && <p className="text-red-400 text-sm">{error}</p>}
 
@@ -127,7 +112,7 @@ export function FileViewerModal({ projectId, fileId, filePath, onClose }: FileVi
           {isPdf && (
             <iframe
               src={filesApi.downloadUrl(projectId, fileId)}
-              className="w-full h-[70vh] border-0 rounded"
+              className="w-full h-full border-0 rounded"
               title={filePath}
             />
           )}
@@ -186,7 +171,6 @@ export function FileViewerModal({ projectId, fileId, filePath, onClose }: FileVi
             </pre>
           )}
         </div>
-      </div>
     </div>
   );
 }

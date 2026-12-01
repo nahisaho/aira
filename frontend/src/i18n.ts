@@ -9,8 +9,12 @@ const translations = {
     'sidebar.settings': '⚙ 設定',
     'sidebar.deleteProject': 'プロジェクトを削除',
     'sidebar.loading': '読み込み中...',
+    'sidebar.dragProject': 'ドラッグしてプロジェクトを並び替え',
+    'sidebar.orderSaveError': 'プロジェクトの並び順を保存できませんでした。',
 
     // Chat
+    'chat.tab': 'チャット',
+    'tabs.label': 'チャットとファイル',
     'chat.selectProject': 'プロジェクトを選択または作成してください',
     'chat.loadingMessages': 'メッセージを読み込み中...',
     'chat.placeholder': 'メッセージを入力...',
@@ -21,6 +25,7 @@ const translations = {
     'chat.placeholderWithFiles': 'メッセージを入力（または添付のみで送信）...',
     'chat.reconnecting': '⟳ 再接続中...',
     'chat.disconnected': '⊘ 切断',
+    'markdown.smilesError': 'SMILESを描画できません。表記を確認してください。',
 
     // Settings
     'settings.title': '設定',
@@ -190,8 +195,13 @@ const translations = {
     'sidebar.settings': '⚙ Settings',
     'sidebar.deleteProject': 'Delete project',
     'sidebar.loading': 'Loading...',
+    'sidebar.dragProject': 'Drag to reorder projects',
+    'sidebar.orderSaveError': 'Could not save the project order.',
 
     // Chat
+    'chat.tab': 'Chat',
+    'tabs.label': 'Chat and files',
+    'markdown.smilesError': 'Unable to render SMILES. Check the notation.',
     'chat.selectProject': 'Select or create a project to begin',
     'chat.loadingMessages': 'Loading messages...',
     'chat.placeholder': 'Type a message...',

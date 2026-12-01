@@ -6,6 +6,7 @@
 
 import DOMPurify from 'dompurify';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { marked, type Tokens } from 'marked';
 
 const URI_BLOCKLIST = /^(javascript|vbscript|data:text\/html)/i;
@@ -145,6 +146,9 @@ renderer.image = ({ href, title, text }) => {
 renderer.code = ({ text, lang }) => {
   if (lang === 'mermaid') {
     return `<pre class="mermaid-source not-prose rounded p-3 my-2 overflow-x-auto">${escapeHtml(text)}</pre>`;
+  }
+  if (lang?.trim().toLowerCase() === 'smiles') {
+    return `<div class="smiles-block not-prose my-2"><pre class="smiles-source rounded p-3 overflow-x-auto">${escapeHtml(text)}</pre></div>`;
   }
   return `<pre class="not-prose rounded p-3 my-2 overflow-x-auto"><code class="language-${escapeAttr(lang || '')}">${escapeHtml(text)}</code></pre>`;
 };

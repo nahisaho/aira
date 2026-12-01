@@ -3,6 +3,46 @@
 
 @custom-variant light (.light &);
 
+.center-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  margin-right: 2px;
+  color: #9ca3af;
+}
+.center-tab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px 12px 0 0;
+  background: #374151;
+  transform: perspective(80px) rotateX(8deg);
+  transform-origin: bottom;
+}
+.center-tab.light { color: #4b5563; }
+.center-tab.light::before { background: #d1d5db; }
+.center-tab.center-tab-active { color: #f9fafb; }
+.center-tab.center-tab-active::before { background: #1f2937; }
+.center-tab.light.center-tab-active { color: #111827; }
+.center-tab.light.center-tab-active::before { background: #fff; }
+.center-tab[draggable="true"] { cursor: grab; }
+.center-tab[draggable="true"]:active { cursor: grabbing; }
+.center-tab-label {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.75rem;
+}
+.center-tab-close {
+  padding: 0.45rem 0.65rem 0.45rem 0;
+  font-size: 0.75rem;
+}
+.center-tab-label:hover, .center-tab-close:hover { color: #60a5fa; }
+
 /* Light mode base styles */
 .light {
   --color-bg: #ffffff;

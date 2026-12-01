@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useProjectStore } from '../../stores/project';
 import { usePreferencesStore } from '../../stores/preferences';
 import { useT } from '../../useT';
@@ -7,6 +7,21 @@ import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { ProjectSettingsPane } from './ProjectSettingsPane';
 import { SettingsPane } from '../settings/SettingsPane';
 import { settingsApi } from '../../api/client';
+
+const PROJECT_ORDER_KEY = 'aira-project-order';
+
+function loadProjectOrder(): string[] {
+  try {
+    const stored = localStorage.getItem(PROJECT_ORDER_KEY);
+    if (!stored) return [];
+    const order: unknown = JSON.parse(stored);
+    if (Array.isArray(order) && order.every((id) => typeof id === 'string')) return order;
+    console.warn('[Sidebar] Invalid saved project order');
+  } catch (error) {
+    console.warn('[Sidebar] Could not load project order:', error);
+  }
+  return [];
+}
 
 export function Sidebar() {
   const { projects, activeProjectId, loading, fetchProjects, setActiveProject, projectSkills } =
@@ -20,12 +35,20 @@ export function Sidebar() {
   const [cleaning, setCleaning] = useState(false);
   const [cleanResult, setCleanResult] = useState<string | null>(null);
   const [restarting, setRestarting] = useState(false);
+  const [projectOrder, setProjectOrder] = useState(loadProjectOrder);
+  const [orderSaveError, setOrderSaveError] = useState(false);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const draggedProject = useRef<string | null>(null);
 
   useEffect(() => {
     fetchProjects();
   }, [fetchProjects]);
 
   const light = theme === 'light';
+  const orderIndex = new Map(projectOrder.map((id, index) => [id, index]));
+  const orderedProjects = [...projects].sort(
+    (a, b) => (orderIndex.get(a.id) ?? -1) - (orderIndex.get(b.id) ?? -1),
+  );
 
   return (
     <div className="flex flex-col h-full p-3">
@@ -51,11 +74,51 @@ export function Sidebar() {
 
       <div className="flex-1 overflow-y-auto space-y-1">
         {loading && <p className="text-xs text-gray-500">{t('sidebar.loading')}</p>}
-        {projects.map((project) => (
+        {orderSaveError && <p role="alert" className="text-xs text-red-500">{t('sidebar.orderSaveError')}</p>}
+        {orderedProjects.map((project) => (
           <div
             key={project.id}
             data-testid="project-row"
-            className={`group flex items-center rounded transition-colors ${
+            draggable
+            title={t('sidebar.dragProject')}
+            onDragStart={(event) => {
+              draggedProject.current = project.id;
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', project.id);
+            }}
+            onDragOver={(event) => {
+              if (draggedProject.current && draggedProject.current !== project.id) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                setDropTarget(project.id);
+              }
+            }}
+            onDrop={(event) => {
+              const draggedId = draggedProject.current;
+              if (!draggedId || draggedId === project.id) return;
+              event.preventDefault();
+              const next = orderedProjects.map((item) => item.id);
+              const from = next.indexOf(draggedId);
+              const to = next.indexOf(project.id);
+              if (from < 0 || to < 0) return;
+              next.splice(from, 1);
+              next.splice(to, 0, draggedId);
+              setProjectOrder(next);
+              try {
+                localStorage.setItem(PROJECT_ORDER_KEY, JSON.stringify(next));
+                setOrderSaveError(false);
+              } catch (error) {
+                console.warn('[Sidebar] Could not save project order:', error);
+                setOrderSaveError(true);
+              }
+              draggedProject.current = null;
+              setDropTarget(null);
+            }}
+            onDragEnd={() => {
+              draggedProject.current = null;
+              setDropTarget(null);
+            }}
+            className={`group flex items-center rounded transition-colors cursor-grab active:cursor-grabbing ${dropTarget === project.id ? 'ring-2 ring-blue-400' : ''} ${
               activeProjectId === project.id
                 ? light
                   ? 'bg-blue-50 text-blue-700 border border-blue-200'
@@ -65,6 +128,7 @@ export function Sidebar() {
                   : 'text-gray-300 hover:bg-gray-800'
             }`}
           >
+            <span aria-hidden="true" className="pl-1 text-gray-400">⋮⋮</span>
             <button
               data-testid="project-item"
               onClick={() => setActiveProject(project.id)}

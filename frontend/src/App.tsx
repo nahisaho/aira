@@ -1,14 +1,82 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ResizablePanel } from './components/ResizablePanel';
 import { Sidebar } from './components/project/Sidebar';
 import { ChatPane } from './components/chat/ChatPane';
 import { RightPanel } from './components/files/RightPanel';
+import { FileViewer } from './components/files/FileViewerModal';
 import { usePreferencesStore } from './stores/preferences';
+import { useProjectStore } from './stores/project';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
+import { useT } from './useT';
+
+type FileTab = { id: string; path: string };
+type ProjectTabs = { files: FileTab[]; activeId: string | null };
 
 export function App() {
   const theme = usePreferencesStore((s) => s.theme);
+  const projectId = useProjectStore((s) => s.activeProjectId);
+  const t = useT();
   useAutoRefresh();
+
+  const [projectTabs, setProjectTabs] = useState<Record<string, ProjectTabs>>({});
+  const draggedFile = useRef<string | null>(null);
+  const tabs = projectId ? projectTabs[projectId] : undefined;
+  const openFiles = tabs?.files ?? [];
+  const activeFile = openFiles.find((file) => file.id === tabs?.activeId);
+
+  const openFile = (file: FileTab) => {
+    if (!projectId) return;
+    setProjectTabs((state) => {
+      const current = state[projectId] ?? { files: [], activeId: null };
+      return {
+        ...state,
+        [projectId]: {
+          files: current.files.some((item) => item.id === file.id)
+            ? current.files.map((item) => item.id === file.id ? file : item)
+            : [...current.files, file],
+          activeId: file.id,
+        },
+      };
+    });
+  };
+
+  const selectTab = (id: string | null) => {
+    if (!projectId) return;
+    setProjectTabs((state) => ({
+      ...state,
+      [projectId]: { files: state[projectId]?.files ?? [], activeId: id },
+    }));
+  };
+
+  const closeFile = (id: string) => {
+    if (!projectId) return;
+    setProjectTabs((state) => {
+      const current = state[projectId];
+      if (!current) return state;
+      const index = current.files.findIndex((file) => file.id === id);
+      if (index < 0) return state;
+      const files = current.files.filter((file) => file.id !== id);
+      const activeId = current.activeId === id
+        ? files[Math.min(index, files.length - 1)]?.id ?? null
+        : current.activeId;
+      return { ...state, [projectId]: { files, activeId } };
+    });
+  };
+
+  const moveFile = (sourceId: string, targetId: string) => {
+    if (!projectId || sourceId === targetId) return;
+    setProjectTabs((state) => {
+      const current = state[projectId];
+      if (!current) return state;
+      const from = current.files.findIndex((file) => file.id === sourceId);
+      const to = current.files.findIndex((file) => file.id === targetId);
+      if (from < 0 || to < 0) return state;
+      const files = [...current.files];
+      const [moved] = files.splice(from, 1);
+      files.splice(to, 0, moved);
+      return { ...state, [projectId]: { ...current, files } };
+    });
+  };
 
   const [leftCollapsed, setLeftCollapsed] = useState(() =>
     localStorage.getItem('aira-left-collapsed') === 'true',
@@ -50,7 +118,7 @@ export function App() {
         <Sidebar />
       </ResizablePanel>
 
-      {/* Center - Chat */}
+      {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Toggle buttons */}
         <div className={`flex items-center gap-1 px-2 py-1 border-b ${
@@ -80,8 +148,71 @@ export function App() {
             {rightCollapsed ? '▷' : '▷'}
           </button>
         </div>
+        <div
+          role="tablist"
+          aria-label={t('tabs.label')}
+          className={`flex items-end min-w-0 px-2 pt-2 border-b ${theme === 'light' ? 'border-gray-300 bg-gray-100' : 'border-gray-600 bg-gray-900'}`}
+          onKeyDown={(event) => {
+            if (!(event.target instanceof HTMLButtonElement) || event.target.getAttribute('role') !== 'tab') return;
+            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+            const index = buttons.indexOf(event.target);
+            let next: number;
+            if (event.key === 'ArrowRight') next = (index + 1) % buttons.length;
+            else if (event.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = buttons.length - 1;
+            else return;
+            event.preventDefault();
+            buttons[next].focus();
+            buttons[next].click();
+          }}
+        >
+          <div className={`center-tab shrink-0 ${!activeFile ? 'center-tab-active' : ''} ${theme}`}>
+            <button role="tab" id="center-chat-tab" aria-controls="center-chat-panel" aria-selected={!activeFile} tabIndex={activeFile ? -1 : 0} onClick={() => selectTab(null)} className="center-tab-label">
+              {t('chat.tab')}
+            </button>
+          </div>
+          <div className="flex min-w-0 overflow-x-auto">
+            {openFiles.map((file) => {
+              const name = file.path.split(/[\\/]/).pop() || file.path;
+              return (
+                <div
+                  key={file.id}
+                  className={`center-tab shrink-0 ${activeFile?.id === file.id ? 'center-tab-active' : ''} ${theme}`}
+                  draggable
+                  onDragStart={(event) => {
+                    draggedFile.current = file.id;
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', file.id);
+                  }}
+                  onDragEnd={() => { draggedFile.current = null; }}
+                  onDragOver={(event) => {
+                    if (draggedFile.current && draggedFile.current !== file.id) event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (draggedFile.current) moveFile(draggedFile.current, file.id);
+                    draggedFile.current = null;
+                  }}
+                >
+                  <button role="tab" id={`center-file-tab-${file.id}`} aria-controls={`center-file-panel-${file.id}`} aria-selected={activeFile?.id === file.id} tabIndex={activeFile?.id === file.id ? 0 : -1} onClick={() => selectTab(file.id)} className="center-tab-label" title={file.path}>
+                    {name}
+                  </button>
+                  <button className="center-tab-close" aria-label={`${t('files.close')}: ${name}`} onClick={() => closeFile(file.id)}>✕</button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
         <div className="flex-1 min-h-0">
-          <ChatPane />
+          <div id="center-chat-panel" role="tabpanel" aria-labelledby="center-chat-tab" hidden={!!activeFile} className="h-full">
+            <ChatPane />
+          </div>
+          {projectId && openFiles.map((file) => (
+            <div key={`${projectId}:${file.id}`} id={`center-file-panel-${file.id}`} role="tabpanel" aria-labelledby={`center-file-tab-${file.id}`} hidden={activeFile?.id !== file.id} className="h-full">
+              <FileViewer projectId={projectId} fileId={file.id} filePath={file.path} />
+            </div>
+          ))}
         </div>
       </div>
       <ResizablePanel
@@ -92,7 +223,7 @@ export function App() {
         storageKey="aira-panel-width"
         collapsed={rightCollapsed}
       >
-        <RightPanel />
+        <RightPanel onViewFile={openFile} />
       </ResizablePanel>
     </div>
   );

@@ -4,6 +4,10 @@
 **作成日**: 2026-05-02  
 **ステータス**: Draft
 
+**現行コード照合日**: 2026-12-01
+
+> **照合上の注意**: 既存の REQ と受入基準は未承認ドラフトであり、実装やテストの事実を示すものではない。末尾の照合追補は、選定した現行コード・設定・テスト定義との比較結果であり、業務要件の承認や未確認範囲の網羅を意味しない。
+
 ---
 
 ## 1. システム概要
@@ -1376,3 +1380,60 @@ THE SYSTEM SHALL handle cross-platform path edge cases: case-insensitive path co
 | REQ-NFR-007 | P0 | 互換性 | DES-SEC-001, DES-WORKSPACE-001, DES-FILE-001, DES-CHAT-001 |
 | REQ-NFR-008 | P0 | 互換性 | DES-SEC-001, DES-CHAT-001 |
 | REQ-NFR-009 | P0 | 互換性 | DES-WORKSPACE-001, DES-FILE-001, DES-SEC-001 |
+
+---
+
+## 7. 現行リポジトリ照合（コード由来ドラフト、2026-12-01）
+
+### 7.1 対象・除外・読取範囲
+
+本追補の目的は、既存ドラフトと現在の実装との差分を明示し、後続の要件合意に必要な未知を切り分けること。実装変更、テスト実行、業務要件の決定は行っていない。
+
+- **読取対象**: 本書全体、`README.md`、`CLAUDE.md`、`docs/design/DES-001-system-architecture.md` の先頭 96 行、ルートの `package.json` / `package-lock.json`、主要な HTTP/WS 入口、起動・実行・セキュリティ・RAG・Jupyter・provenance の実装、および関連テスト定義。
+- **主な実装根拠**: `backend/src/{app.ts,lifecycle.ts,server.ts,middleware/security.ts,routes/rag.ts,routes/projects.ts,services/ws.service.ts,services/exec-context.ts,services/container-runner.ts,services/jupyter-server.ts,services/notebook-trace.ts,services/provenance-validator.ts,config/paths.ts}`、`frontend/src/App.tsx`、`frontend/src/components/files/RightPanel.tsx`。
+- **除外**: 全リポジトリの全ファイル・全履歴、生成物、ベンダー依存物、および選定した箇所以外の詳細挙動。`musubix7` の仕様や `.sdd/` インストール記録を、AIRA の製品要件根拠としては扱わない。
+- **検証状態**: この照合は静的読取のみ。テスト本文は期待値の存在を示すにとどまり、実行・成功を示さない。ビルド、テスト、E2E、性能計測、OS別実行は未実施。
+
+### 7.2 観測事実
+
+| ID | 既存要件との関係 | 現行コードで観測した条件・挙動 | 根拠・時点・検証状態 |
+|---|---|---|---|
+| OBS-SYS-001 | REQ-CHAT-001, REQ-UI-001 | フロントエンドは React の三ペイン構成で、バックエンドは Hono の HTTP API と WebSocket を登録する。システム全体を「WASM ベースの SPA」とする既存概要は現行構成を正確に表していない（sql.js は別途依存として存在）。 | `frontend/src/App.tsx:1-80`; `backend/src/app.ts:1-65`; 静的読取 |
+| OBS-DEPLOY-001 | REQ-AUTH-003, REQ-AUTH-005 | `AIRA_SERVE_FRONTEND=true` の場合は静的フロントエンドを配信し `0.0.0.0` に bind する。通常起動は `127.0.0.1`。serve-frontend モードでは Origin の許可条件が same-origin/Host 基準に緩和される一方、状態変更リクエストには CSRF token を要求する。したがって「すべて localhost 限定」は全モードに当てはまらない。 | `backend/src/server.ts:7-36`; `backend/src/middleware/security.ts:112-161`; `backend/src/middleware/security.test.ts` の serve-frontend テスト群（期待値の静的確認のみ） |
+| OBS-RUN-001 | REQ-CHAT-002 | チャット実行経路は新規 Run を `running` として記録する。既存の `running` / `queued` レコードは `server_crash` 扱いで失敗に更新され、同一プロジェクトに実行中プロセスがあれば runner はそれを停止してから開始する。ここで確認した経路は、既存ドラフトの「最大1件をキューイング」と異なる。 | `backend/src/services/exec-context.ts:436-485`; `backend/src/services/container-runner.ts:490-538`; 静的読取 |
+| OBS-RUN-002 | REQ-SEC-002 | agent 実行の既定タイムアウトは 3 時間で、`CONTAINER_TIMEOUT` による上書きがある。既存要件の10分とは一致しない。 | `backend/src/services/container-runner.ts:41-45,451-459`; 静的読取 |
+| OBS-RAG-001 | 既存要件に記載なし | プロジェクト単位で RAG 設定・統計を取得/変更し、再インデックス・検索・インデックス消去を行う API がある。実行コンテキストでは設定有効時に検索結果を `.github/rag-context.md` として注入し、実行後に抽出をキューイングする。 | `backend/src/routes/rag.ts:18-102`; `backend/src/services/exec-context.ts:345-435,620-740`; 静的読取 |
+| OBS-COMPUTE-001 | 既存要件に記載なし | プロジェクト workspace に `notebook.ipynb` を置き、Jupyter Server を起動する。起動失敗時は警告を記録して AIRA 自体は起動を継続する。UI には Notebook タブがある。 | `backend/src/config/paths.ts:36-42`; `backend/src/lifecycle.ts:69-84`; `backend/src/services/jupyter-server.ts:245-320`; `frontend/src/components/files/RightPanel.tsx:1-80`; 静的読取 |
+| OBS-PROV-001 | 既存要件に記載なし | Run 完了時に notebook snapshot を取得し、`workspace/.trace/execution-trace.jsonl` へ保存する。検証 API は project の provenance 検証・修復用 payload・postmortem を提供する。テスト定義には引用、再現性 gate、値照合、図の出自などの期待値がある。 | `backend/src/config/paths.ts:44-59`; `backend/src/services/exec-context.ts:620-656`; `backend/src/routes/projects.ts:110-145`; `backend/src/services/notebook-trace.test.ts`; `backend/src/services/provenance-validator.test.ts`; テスト未実行 |
+| OBS-MCP-001 | REQ-MCP-001 | MCP の設定型に `stdio`, `sse` に加えて `http` が存在する。既存要件は stdio/SSE を記述するが、HTTP を許可または除外するかは定義していない。 | `backend/src/services/mcp.service.ts:12,262`; `backend/src/routes/mcp.ts:10-12`; 静的読取 |
+| OBS-TOOL-001 | FUT-SYS-001 | `musubix7` はルート依存として `^0.1.8` が宣言され、lockfile は 0.1.8 を指す。今回検索した backend/frontend source に直接 import は見つからず、この依存追加だけでは AIRA の製品機能要件や musubix7 の仕様適用範囲は確定しない。 | `package.json:38`; `package-lock.json:5943-5945`; `backend/src` / `frontend/src` の静的検索 |
+| OBS-UX-001 | 既存要件に記載なし | ファイル UI からアップロードでき、Notebook / Skill routing の各タブ、provenance Validate 操作がある。 | `frontend/src/components/files/RightPanel.tsx:22-42,62-115`; 静的読取 |
+
+### 7.3 推定意図
+
+| ID | 推定 | 根拠・確度 |
+|---|---|---|
+| INT-SCOPE-001 | 既存の 1.0.0 ドラフトは現在の全機能・全デプロイ形態を対象にした現行仕様ではなく、初期段階の要求案として扱うのが妥当と推定する。 | 本書の作成日・localhost 前提と、現行 README/コードが記す後続機能・Docker/LAN モードの差による推定。所有者の意図は未確認。 |
+
+### 7.4 未知・不一致・未検証
+
+| ID | 未解決事項 | 根拠・状態 |
+|---|---|---|
+| GAP-RUN-001 | Run 中に届いたメッセージをキューイングする要件を維持するか、現行の実行置換/停止挙動を期待状態とするか未確定。 | REQ-CHAT-002 と `OBS-RUN-001` の不一致。コードから望ましい挙動は決められない。 |
+| GAP-TIMEOUT-001 | 10分制限と現行の既定3時間のどちらが要求か未確定。 | REQ-SEC-002 と `OBS-RUN-002` の不一致。 |
+| GAP-DEPLOY-001 | localhost 専用を維持するか、Docker の LAN/reverse-proxy 利用も対象にするか未確定。 | REQ-AUTH-003/005 と `OBS-DEPLOY-001` の不一致。 |
+| GAP-SCALE-001 | 最大同時 agent 数を5に制限する要件が現行仕様か未確定。今回読んだ runner 経路ではプロジェクト別 active-run 管理を確認したが、上限値の性能・運用要件は検証していない。 | REQ-NFR-002; `backend/src/services/container-runner.ts:484-562`; 動作未実行 |
+| GAP-PLATFORM-001 | Windows/macOS ネイティブ対応と、Linux/Docker/WSL のサポート範囲・優先度は未確定。OS 別の実動作は確認していない。 | REQ-NFR-007/008 と README の Docker/WSL 記述。静的確認のみ |
+| GAP-REQ-001 | RAG、Jupyter、computational provenance、HTTP MCP、アップロード等を正式な承認済み要件にするか、各機能の必須条件・受入基準・優先度は未確定。 | `OBS-RAG-001`〜`OBS-UX-001` は実装上の観測であり、業務要求ではない。 |
+| GAP-VERIFY-001 | 既存受入基準の実装充足、回帰、性能値、OS互換性を確認できていない。 | テストは静的に参照したのみ。実行・成功の記録なし。 |
+| GAP-DOC-001 | 照合時、`README.md` は v3.2.1、`package.json` / `package-lock.json` は 3.17.0 と表示していた。v3.18.0 の変更で表示は一致したが、リリース識別の正本は未定義。 | `README.md:6`; `package.json:3`; `package-lock.json:3`; 静的読取 |
+
+### 7.5 要求された将来状態
+
+| ID | 要求 | 出典 |
+|---|---|---|
+| FUT-SYS-001 | musubix7 に更新した環境を前提に AIRA の要件定義書を作り直し、現行リポジトリとの違いも確認する。 | 依頼者の入力（2026-12-01） |
+
+### 7.6 次の確認
+
+GAP-RUN-001、GAP-TIMEOUT-001、GAP-DEPLOY-001、GAP-SCALE-001、GAP-PLATFORM-001 を要求として確定してから、残りの機能・非機能要件を現行コードと対応付ける。上記の実装観測だけで既存 REQ を承認・削除・変更しない。
