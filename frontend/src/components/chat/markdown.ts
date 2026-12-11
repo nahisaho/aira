@@ -39,7 +39,7 @@ const FORBID_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'in
 // Configure marked
 marked.setOptions({
   gfm: true,
-  breaks: true,
+  breaks: false,
 });
 
 interface MathToken extends Tokens.Generic {
@@ -161,17 +161,62 @@ marked.use({ renderer });
  */
 export function renderMarkdown(
   content: string,
-  opts?: { resolveImageSrc?: (src: string) => string | null },
+  opts?: {
+    resolveImageSrc?: (src: string) => string | null;
+    inventoryFilePaths?: string[];
+    sourcePath?: string;
+  },
 ): string {
   imageSrcResolver = opts?.resolveImageSrc ?? null;
   try {
     const rawHtml = marked.parse(content, { async: false }) as string;
-    return DOMPurify.sanitize(rawHtml, {
+    const html = DOMPurify.sanitize(rawHtml, {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
       ALLOW_DATA_ATTR: false,
       FORBID_TAGS,
     });
+    if (!opts?.inventoryFilePaths?.length) return html;
+
+    const files = new Set(opts.inventoryFilePaths);
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const base = opts.sourcePath?.includes('/')
+      ? opts.sourcePath.slice(0, opts.sourcePath.lastIndexOf('/') + 1)
+      : '';
+    let inventoryDepth = 0;
+    for (const element of container.querySelectorAll('h1,h2,h3,h4,h5,h6,code')) {
+      if (/^H[1-6]$/.test(element.tagName)) {
+        const depth = Number(element.tagName[1]);
+        if (inventoryDepth && depth <= inventoryDepth) inventoryDepth = 0;
+        if (/\bfile inventory\b|ファイル一覧/i.test(element.textContent ?? '')) inventoryDepth = depth;
+        continue;
+      }
+      if (!inventoryDepth || element.closest('a,pre,h1,h2,h3,h4,h5,h6')) continue;
+      const filePath = element.textContent ?? '';
+      if (!filePath || filePath.startsWith('/') || filePath.endsWith('/') ||
+          filePath.includes('\\') || filePath.includes('\0') || /^[a-z][a-z0-9+.-]*:/i.test(filePath)) continue;
+      const segments: string[] = [];
+      let escapesWorkspace = false;
+      for (const part of `${base}${filePath}`.split('/')) {
+        if (!part || part === '.') continue;
+        if (part === '..') {
+          if (!segments.length) { escapesWorkspace = true; break; }
+          segments.pop();
+        } else {
+          segments.push(part);
+        }
+      }
+      if (escapesWorkspace || !files.has(segments.join('/'))) continue;
+      const link = document.createElement('a');
+      link.setAttribute('href', filePath.split('/').map(encodeURIComponent).join('/'));
+      link.setAttribute('class', 'text-blue-400 underline');
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      element.replaceWith(link);
+      link.appendChild(element);
+    }
+    return container.innerHTML;
   } finally {
     imageSrcResolver = null;
   }

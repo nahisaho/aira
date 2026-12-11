@@ -23,7 +23,7 @@ function loadProjectOrder(): string[] {
   return [];
 }
 
-export function Sidebar() {
+export function Sidebar({ onToggle }: { onToggle: () => void }) {
   const { projects, activeProjectId, loading, fetchProjects, setActiveProject, projectSkills } =
     useProjectStore();
   const theme = usePreferencesStore((s) => s.theme);
@@ -51,15 +51,27 @@ export function Sidebar() {
   );
 
   return (
-    <div className="flex flex-col h-full p-3">
+    <div id="aira-sidebar" className="flex flex-col h-full p-3">
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className={`text-lg font-bold ${light ? 'text-gray-900' : 'text-white'}`}>
-            {t('sidebar.title')}
-          </h1>
-          <p className={`text-xs ${light ? 'text-gray-500' : 'text-gray-400'}`}>
-            {t('sidebar.subtitle')}
-          </p>
+        <div className="flex items-start gap-1 min-w-0">
+          <button
+            onClick={onToggle}
+            aria-label={t('sidebar.hide')}
+            aria-expanded="true"
+            aria-controls="aira-sidebar"
+            title={t('sidebar.hide')}
+            className={`text-xs px-1 py-1 ${light ? 'text-gray-500 hover:text-gray-800' : 'text-gray-400 hover:text-gray-200'}`}
+          >
+            ☰
+          </button>
+          <div>
+            <h1 className={`text-lg font-bold ${light ? 'text-gray-900' : 'text-white'}`}>
+              {t('sidebar.title')}
+            </h1>
+            <p className={`text-xs ${light ? 'text-gray-500' : 'text-gray-400'}`}>
+              {t('sidebar.subtitle')}
+            </p>
+          </div>
         </div>
         <button
           onClick={() => setShowNewModal(true)}

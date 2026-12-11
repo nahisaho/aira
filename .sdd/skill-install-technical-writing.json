@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "identity": "musubix7@0.1.8",
+  "mode": "copy",
+  "files": {
+    "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+    "NOTICE.md": "7b23a6cf6a6c35943cd19f3d77c143f89b62aa72d3ced39a9027cda46b450609",
+    "SKILL.md": "cb1783a35a7af6c6a87d38c44c0186c93c91bef851f709490cc58c67dee7aae7",
+    "references/usage.md": "66dccadab47b67aa2f7f471018286015eda2914c18aaeb1ea95e33c763424389",
+    "requirements-ginza.txt": "778417f7d3184cc360b7851df5639f420e344489c2324c88d40e6d7f009fe684",
+    "scripts/analyze.py": "ed3e596d18284c58ef2286d5da84688dc41c6a5c816b086501da741bd5e6e5b1"
+  },
+  "targets": [
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "NOTICE.md": "7b23a6cf6a6c35943cd19f3d77c143f89b62aa72d3ced39a9027cda46b450609",
+        "SKILL.md": "cb1783a35a7af6c6a87d38c44c0186c93c91bef851f709490cc58c67dee7aae7",
+        "references/usage.md": "66dccadab47b67aa2f7f471018286015eda2914c18aaeb1ea95e33c763424389",
+        "requirements-ginza.txt": "778417f7d3184cc360b7851df5639f420e344489c2324c88d40e6d7f009fe684",
+        "scripts/analyze.py": "ed3e596d18284c58ef2286d5da84688dc41c6a5c816b086501da741bd5e6e5b1"
+      }
+    },
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "NOTICE.md": "7b23a6cf6a6c35943cd19f3d77c143f89b62aa72d3ced39a9027cda46b450609",
+        "SKILL.md": "cb1783a35a7af6c6a87d38c44c0186c93c91bef851f709490cc58c67dee7aae7",
+        "references/usage.md": "66dccadab47b67aa2f7f471018286015eda2914c18aaeb1ea95e33c763424389",
+        "requirements-ginza.txt": "778417f7d3184cc360b7851df5639f420e344489c2324c88d40e6d7f009fe684",
+        "scripts/analyze.py": "ed3e596d18284c58ef2286d5da84688dc41c6a5c816b086501da741bd5e6e5b1"
+      }
+    }
+  ]
+}

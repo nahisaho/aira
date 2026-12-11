@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { renderMarkdown } from './markdown';
 import { MarkdownContent } from './MarkdownContent';
 import { usePreferencesStore } from '../../stores/preferences';
+import { useFilesStore } from '../../stores/files';
 
 interface MessageItemProps {
   role: 'user' | 'assistant' | 'system';
   content: string;
+  onOpenFileLink: (href: string) => Promise<void> | null;
 }
 
 const CLI_METADATA_RE = /\n*(?:Changes\s+\+\d+\s+-\d+\s*\n)?(?:Requests\s+.+\n)?(?:Tokens?\s+[↑↓•\d\s.kKmM()cached,]+\s*)$/;
@@ -25,15 +27,16 @@ function stripCliMetadata(text: string): string {
   return cleaned.trimStart().trimEnd();
 }
 
-export function MessageItem({ role, content }: MessageItemProps) {
+export function MessageItem({ role, content, onOpenFileLink }: MessageItemProps) {
   const theme = usePreferencesStore((s) => s.theme);
+  const files = useFilesStore((s) => s.files);
   const light = theme === 'light';
 
   const html = useMemo(() => {
     if (role === 'user') return '';
     const cleaned = role === 'assistant' ? stripCliMetadata(content) : content;
     try {
-      const result = renderMarkdown(cleaned);
+      const result = renderMarkdown(cleaned, { inventoryFilePaths: files.map((file) => file.file_path) });
       if (!result || result.trim().length === 0) {
         console.warn('[MessageItem] renderMarkdown returned empty, falling back to escaped text');
         return `<pre style="white-space:pre-wrap">${cleaned.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>`;
@@ -43,7 +46,7 @@ export function MessageItem({ role, content }: MessageItemProps) {
       console.error('[MessageItem] renderMarkdown error:', err);
       return `<pre style="white-space:pre-wrap">${cleaned.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>`;
     }
-  }, [role, content]);
+  }, [role, content, files]);
 
   if (role === 'user') {
     return (
@@ -70,6 +73,7 @@ export function MessageItem({ role, content }: MessageItemProps) {
               : 'prose-invert prose-pre:bg-gray-900 prose-code:text-blue-300'
           }`}
           dark={!light}
+          onOpenFileLink={onOpenFileLink}
         />
       </div>
     </div>

@@ -4,6 +4,7 @@ import { Sidebar } from './components/project/Sidebar';
 import { ChatPane } from './components/chat/ChatPane';
 import { RightPanel } from './components/files/RightPanel';
 import { FileViewer } from './components/files/FileViewerModal';
+import { filesApi } from './api/client';
 import { usePreferencesStore } from './stores/preferences';
 import { useProjectStore } from './stores/project';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
@@ -15,11 +16,13 @@ type ProjectTabs = { files: FileTab[]; activeId: string | null };
 export function App() {
   const theme = usePreferencesStore((s) => s.theme);
   const projectId = useProjectStore((s) => s.activeProjectId);
+  const projectName = useProjectStore((s) => s.projects.find((project) => project.id === s.activeProjectId)?.name);
   const t = useT();
   useAutoRefresh();
 
   const [projectTabs, setProjectTabs] = useState<Record<string, ProjectTabs>>({});
   const draggedFile = useRef<string | null>(null);
+  const fileLinkRequest = useRef(0);
   const tabs = projectId ? projectTabs[projectId] : undefined;
   const openFiles = tabs?.files ?? [];
   const activeFile = openFiles.find((file) => file.id === tabs?.activeId);
@@ -37,6 +40,42 @@ export function App() {
           activeId: file.id,
         },
       };
+    });
+  };
+
+  const openFileLink = (href: string, sourcePath?: string): Promise<void> | null => {
+    const target = href.trim();
+    if (!projectId || !target || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(target)) return null;
+    const workspaceMarker = `/projects/${projectId}/workspace/`;
+    const absoluteIndex = target.startsWith('/') ? target.indexOf(workspaceMarker) : -1;
+    if (target.startsWith('/') && absoluteIndex < 0) return null;
+    const rawPath = (absoluteIndex >= 0 ? target.slice(absoluteIndex + workspaceMarker.length) : target).split(/[?#]/, 1)[0];
+    const request = ++fileLinkRequest.current;
+    return (async () => {
+      const path = decodeURIComponent(rawPath);
+      if (!path || path.startsWith('/') || path.includes('\\') || path.includes('\0')) {
+        throw new Error('Invalid project file path');
+      }
+      const base = absoluteIndex < 0 && sourcePath?.includes('/')
+        ? sourcePath.slice(0, sourcePath.lastIndexOf('/') + 1)
+        : '';
+      const segments: string[] = [];
+      for (const part of `${base}${path}`.split('/')) {
+        if (!part || part === '.') continue;
+        if (part === '..') {
+          if (!segments.length) throw new Error('Project file path escapes workspace');
+          segments.pop();
+        } else {
+          segments.push(part);
+        }
+      }
+      const files = await filesApi.list(projectId);
+      if (request !== fileLinkRequest.current || useProjectStore.getState().activeProjectId !== projectId) return;
+      const file = files.find((item) => item.file_path === segments.join('/'));
+      if (!file) throw new Error('Project file not found');
+      openFile({ id: file.id, path: file.file_path });
+    })().catch((error: unknown) => {
+      if (request === fileLinkRequest.current && useProjectStore.getState().activeProjectId === projectId) throw error;
     });
   };
 
@@ -107,6 +146,19 @@ export function App() {
       }`}
     >
       {/* Left Sidebar */}
+      {leftCollapsed && (
+        <div className="shrink-0 p-2">
+          <button
+            onClick={toggleLeft}
+            aria-label={t('sidebar.show')}
+            aria-expanded="false"
+            title={t('sidebar.show')}
+            className={`text-xs px-1 py-1 ${theme === 'light' ? 'text-gray-500 hover:text-gray-800' : 'text-gray-400 hover:text-gray-200'}`}
+          >
+            ☰
+          </button>
+        </div>
+      )}
       <ResizablePanel
         side="left"
         defaultWidth={240}
@@ -115,27 +167,18 @@ export function App() {
         storageKey="aira-sidebar-width"
         collapsed={leftCollapsed}
       >
-        <Sidebar />
+        <Sidebar onToggle={toggleLeft} />
       </ResizablePanel>
 
       {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Toggle buttons */}
+        {/* Project name and right panel toggle */}
         <div className={`flex items-center gap-1 px-2 py-1 border-b ${
           theme === 'light' ? 'border-gray-200' : 'border-gray-700'
         }`}>
-          <button
-            onClick={toggleLeft}
-            className={`text-xs px-1 ${
-              theme === 'light'
-                ? 'text-gray-500 hover:text-gray-800'
-                : 'text-gray-400 hover:text-gray-200'
-            }`}
-            title={leftCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-          >
-            {leftCollapsed ? '☰' : '◁'}
-          </button>
-          <div className="flex-1" />
+          <h2 data-testid="center-project-name" title={projectName} className="flex-1 min-w-0 truncate text-base font-semibold">
+            Project: {projectName ?? t('panel.noProject')}
+          </h2>
           <button
             onClick={toggleRight}
             className={`text-xs px-1 ${
@@ -206,11 +249,11 @@ export function App() {
         </div>
         <div className="flex-1 min-h-0">
           <div id="center-chat-panel" role="tabpanel" aria-labelledby="center-chat-tab" hidden={!!activeFile} className="h-full">
-            <ChatPane />
+            <ChatPane onOpenFileLink={openFileLink} />
           </div>
           {projectId && openFiles.map((file) => (
             <div key={`${projectId}:${file.id}`} id={`center-file-panel-${file.id}`} role="tabpanel" aria-labelledby={`center-file-tab-${file.id}`} hidden={activeFile?.id !== file.id} className="h-full">
-              <FileViewer projectId={projectId} fileId={file.id} filePath={file.path} />
+              <FileViewer projectId={projectId} fileId={file.id} filePath={file.path} onOpenFileLink={openFileLink} />
             </div>
           ))}
         </div>

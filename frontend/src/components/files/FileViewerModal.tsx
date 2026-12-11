@@ -3,6 +3,7 @@ import { filesApi } from '../../api/client';
 import { renderMarkdown } from '../chat/markdown';
 import { MarkdownContent } from '../chat/MarkdownContent';
 import { usePreferencesStore } from '../../stores/preferences';
+import { useFilesStore } from '../../stores/files';
 import { wsClient } from '../../api/ws';
 import * as XLSX from 'xlsx';
 
@@ -10,15 +11,17 @@ interface FileViewerProps {
   projectId: string;
   fileId: string;
   filePath: string;
+  onOpenFileLink: (href: string, sourcePath?: string) => Promise<void> | null;
 }
 
-export function FileViewer({ projectId, fileId, filePath }: FileViewerProps) {
+export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: FileViewerProps) {
   const [content, setContent] = useState<string | null>(null);
   const [sheets, setSheets] = useState<{ name: string; html: string }[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const light = usePreferencesStore((s) => s.theme) === 'light';
+  const files = useFilesStore((s) => s.files);
 
   const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
   const isImage = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg'].includes(ext);
@@ -148,6 +151,8 @@ export function FileViewer({ projectId, fileId, filePath }: FileViewerProps) {
           {content !== null && !isImage && isMarkdown && (
             <MarkdownContent
               html={renderMarkdown(content, {
+                inventoryFilePaths: files.map((file) => file.file_path),
+                sourcePath: filePath,
                 // Embed workspace images (e.g. figures/roc.png) by mapping the
                 // relative path — resolved against this markdown file's dir — to
                 // the inline raw-file endpoint (v3.11.1).
@@ -160,6 +165,7 @@ export function FileViewer({ projectId, fileId, filePath }: FileViewerProps) {
               })}
               className={`prose prose-sm max-w-none ${light ? '' : 'prose-invert'}`}
               dark={!light}
+              onOpenFileLink={(href) => onOpenFileLink(href, filePath)}
             />
           )}
 

@@ -9,8 +9,11 @@ const translations = {
     'sidebar.settings': '⚙ 設定',
     'sidebar.deleteProject': 'プロジェクトを削除',
     'sidebar.loading': '読み込み中...',
+    'sidebar.show': 'サイドバーを表示',
+    'sidebar.hide': 'サイドバーを非表示',
     'sidebar.dragProject': 'ドラッグしてプロジェクトを並び替え',
     'sidebar.orderSaveError': 'プロジェクトの並び順を保存できませんでした。',
+    'files.linkOpenError': 'リンク先のファイルを開けませんでした。パスとファイルの存在を確認してください。',
 
     // Chat
     'chat.tab': 'チャット',
@@ -195,8 +198,11 @@ const translations = {
     'sidebar.settings': '⚙ Settings',
     'sidebar.deleteProject': 'Delete project',
     'sidebar.loading': 'Loading...',
+    'sidebar.show': 'Show sidebar',
+    'sidebar.hide': 'Hide sidebar',
     'sidebar.dragProject': 'Drag to reorder projects',
     'sidebar.orderSaveError': 'Could not save the project order.',
+    'files.linkOpenError': 'Could not open the linked file. Check its path and availability.',
 
     // Chat
     'chat.tab': 'Chat',

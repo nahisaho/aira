@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "identity": "musubix7@0.1.8",
+  "mode": "copy",
+  "files": {
+    "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+    "SKILL.md": "f1fe2d171f651925473a5b20639dbddc88405fe0e262ec02837333365d2827e8",
+    "references/autonomy.md": "6c48b43b44dc6c9d3cb8852ef32897f82754a55191024289b17ced698efae504",
+    "references/contracts.md": "b799ce0941bdc3263b9db7feb723371b0350b154a8ade9f051363c996c13d4ef",
+    "references/helpers.md": "34a4a1e19f7c091a7a3375296162c6238fbcd121288468acf0d31a5d50c1f01d",
+    "references/hosts.md": "9bfc36ceb852c5191d38542a53fe01f861d40f754c704b58e7a74b482eb1cbd8",
+    "references/interview.md": "81e63899ea51e1dbf8b68af6f6cf6de92349051268c839fe38d1bfbcfe4da844",
+    "references/orca-handoff.md": "d525bdaa4b27e5e535e8df7906032e91f84be5d0e1b6377e72f077a141342069",
+    "references/verification.md": "39a125aafd04b73e1d94cbee00b69d66266c995483b4f8576fe84d406282794a",
+    "references/workflow.md": "3ffae468c86064370ba8ed72c545f3641387a02c8672f86d680d7ed693963db6",
+    "scripts/context.mjs": "641ad86d406eb5f32565618fde98acefaa0104fbb7be9ac20acd2993d3fb0725",
+    "scripts/contract.mjs": "e0f933a5cf911f5edd5fea8a00753e22e26a5802065b451724054e32ad6eeb5e",
+    "scripts/ears.mjs": "bccb4fedb2e31d288bf0ac123904c1dc72bc0e795ae11e83e3363c73f1332b00",
+    "scripts/evidence.mjs": "fbcc1d83fa892117573382645118ec28386cc9401a0b2974e935426274cc2450",
+    "scripts/install.mjs": "a5122e6618c55c7f85ae37235f9bb6983093da3313c22f1db04129d4de07c15b",
+    "scripts/tdd.mjs": "a6177ec35b766934e604e6d01741b798f4e0e0fff9428ad907c88a50c75f29e9"
+  },
+  "targets": [
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "SKILL.md": "f1fe2d171f651925473a5b20639dbddc88405fe0e262ec02837333365d2827e8",
+        "references/autonomy.md": "6c48b43b44dc6c9d3cb8852ef32897f82754a55191024289b17ced698efae504",
+        "references/contracts.md": "b799ce0941bdc3263b9db7feb723371b0350b154a8ade9f051363c996c13d4ef",
+        "references/helpers.md": "34a4a1e19f7c091a7a3375296162c6238fbcd121288468acf0d31a5d50c1f01d",
+        "references/hosts.md": "9bfc36ceb852c5191d38542a53fe01f861d40f754c704b58e7a74b482eb1cbd8",
+        "references/interview.md": "81e63899ea51e1dbf8b68af6f6cf6de92349051268c839fe38d1bfbcfe4da844",
+        "references/orca-handoff.md": "d525bdaa4b27e5e535e8df7906032e91f84be5d0e1b6377e72f077a141342069",
+        "references/verification.md": "39a125aafd04b73e1d94cbee00b69d66266c995483b4f8576fe84d406282794a",
+        "references/workflow.md": "3ffae468c86064370ba8ed72c545f3641387a02c8672f86d680d7ed693963db6",
+        "scripts/context.mjs": "641ad86d406eb5f32565618fde98acefaa0104fbb7be9ac20acd2993d3fb0725",
+        "scripts/contract.mjs": "e0f933a5cf911f5edd5fea8a00753e22e26a5802065b451724054e32ad6eeb5e",
+        "scripts/ears.mjs": "bccb4fedb2e31d288bf0ac123904c1dc72bc0e795ae11e83e3363c73f1332b00",
+        "scripts/evidence.mjs": "fbcc1d83fa892117573382645118ec28386cc9401a0b2974e935426274cc2450",
+        "scripts/install.mjs": "a5122e6618c55c7f85ae37235f9bb6983093da3313c22f1db04129d4de07c15b",
+        "scripts/tdd.mjs": "a6177ec35b766934e604e6d01741b798f4e0e0fff9428ad907c88a50c75f29e9"
+      }
+    },
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "SKILL.md": "f1fe2d171f651925473a5b20639dbddc88405fe0e262ec02837333365d2827e8",
+        "references/autonomy.md": "6c48b43b44dc6c9d3cb8852ef32897f82754a55191024289b17ced698efae504",
+        "references/contracts.md": "b799ce0941bdc3263b9db7feb723371b0350b154a8ade9f051363c996c13d4ef",
+        "references/helpers.md": "34a4a1e19f7c091a7a3375296162c6238fbcd121288468acf0d31a5d50c1f01d",
+        "references/hosts.md": "9bfc36ceb852c5191d38542a53fe01f861d40f754c704b58e7a74b482eb1cbd8",
+        "references/interview.md": "81e63899ea51e1dbf8b68af6f6cf6de92349051268c839fe38d1bfbcfe4da844",
+        "references/orca-handoff.md": "d525bdaa4b27e5e535e8df7906032e91f84be5d0e1b6377e72f077a141342069",
+        "references/verification.md": "39a125aafd04b73e1d94cbee00b69d66266c995483b4f8576fe84d406282794a",
+        "references/workflow.md": "3ffae468c86064370ba8ed72c545f3641387a02c8672f86d680d7ed693963db6",
+        "scripts/context.mjs": "641ad86d406eb5f32565618fde98acefaa0104fbb7be9ac20acd2993d3fb0725",
+        "scripts/contract.mjs": "e0f933a5cf911f5edd5fea8a00753e22e26a5802065b451724054e32ad6eeb5e",
+        "scripts/ears.mjs": "bccb4fedb2e31d288bf0ac123904c1dc72bc0e795ae11e83e3363c73f1332b00",
+        "scripts/evidence.mjs": "fbcc1d83fa892117573382645118ec28386cc9401a0b2974e935426274cc2450",
+        "scripts/install.mjs": "a5122e6618c55c7f85ae37235f9bb6983093da3313c22f1db04129d4de07c15b",
+        "scripts/tdd.mjs": "a6177ec35b766934e604e6d01741b798f4e0e0fff9428ad907c88a50c75f29e9"
+      }
+    }
+  ]
+}

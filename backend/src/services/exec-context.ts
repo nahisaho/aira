@@ -563,9 +563,14 @@ export function executeChat(
   // stored user message) so skills actually get invoked. No-op unless the
   // Co-Scientist suite is assigned and AIRA_SKILL_USAGE_PROMPT !== 'off'.
   const rulesPrefix = skillUsageRulesPrefix(ctx.skillRouting);
-  // v3.15.0 — citation rule appended LAST (recency) so it out-competes the
-  // invoked skill bodies that diluted citation hygiene in R39.
-  const rulesSuffix = citationRulesSuffix(ctx.skillRouting);
+  const rulesSuffix = [
+    '',
+    '',
+    '回答の日本語本文でMarkdownの太字を使うときは、周囲の文字や句読点と `**` の外側の間に半角空白を1個入れること。',
+    '例: これは **重要。** です。 `**` と強調する文字の間には空白を入れない。',
+    '行頭・行末、既存の空白・改行、見出しやリストの構造には余分な空白を追加しない。',
+    'コード、数式、URL、原文どおりの引用、およびユーザーが正確に指定した文字列は変更しない。',
+  ].join('\n') + citationRulesSuffix(ctx.skillRouting);
   const cliPrompt = rulesPrefix + userMessage + rulesSuffix;
   const cliColdStart = coldStartPrompt ? rulesPrefix + coldStartPrompt + rulesSuffix : coldStartPrompt;
 

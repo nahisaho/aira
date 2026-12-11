@@ -331,6 +331,43 @@ test('files are sorted without directory entries or .gitignore paths, including 
   await expect(page.locator('[title="uploads/.gitignore"]')).toHaveCount(0);
 });
 
+test('sidebar toggle sits beside the title and center header tracks the selected project', async ({ page }) => {
+  const projects = [
+    { id: '00000000-0000-4000-8000-000000000001', name: 'First project' },
+    { id: '00000000-0000-4000-8000-000000000002', name: 'Second project' },
+  ];
+  await page.route(/\/api\/projects(?:[/?]|$)/, route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path === '/api/projects' ? projects : path.endsWith('/runs/current') ? { status: 'idle' } : [] });
+  });
+  await page.routeWebSocket('**/ws/projects/*/chat', () => {});
+  await page.goto('/');
+  const title = page.getByRole('heading', { name: 'AIRA-γ' });
+  const hide = page.getByRole('button', { name: /Hide sidebar|サイドバーを非表示/ });
+  const header = page.getByTestId('center-project-name');
+  await expect(header).toHaveCSS('font-size', '16px');
+  await expect(hide).toHaveText('☰');
+  await expect(header).toHaveText(/^Project: (No project selected|プロジェクト未選択)$/);
+  const hideBox = await hide.boundingBox();
+  const titleBox = await title.boundingBox();
+  expect(hideBox && titleBox && hideBox.x + hideBox.width <= titleBox.x).toBeTruthy();
+  await page.getByTestId('project-item').filter({ hasText: 'First project' }).click();
+  await expect(header).toHaveText('Project: First project');
+  await hide.click();
+  await expect(title).toHaveCount(0);
+  await expect(header).toHaveText('Project: First project');
+  const show = page.getByRole('button', { name: /Show sidebar|サイドバーを表示/ });
+  await expect(show).toHaveText('☰');
+  await show.click();
+  await page.getByTestId('project-item').filter({ hasText: 'Second project' }).click();
+  await expect(header).toHaveText('Project: Second project');
+  await page.getByRole('button', { name: /Hide sidebar|サイドバーを非表示/ }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Show sidebar|サイドバーを表示/ })).toBeVisible();
+  await page.getByRole('button', { name: /Show sidebar|サイドバーを表示/ }).click();
+  await expect(title).toBeVisible();
+});
+
 test('project rows can be reordered and retain their order after reload', async ({ page }) => {
   const projects = [
     { id: '00000000-0000-4000-8000-000000000001', name: 'Project A' },
@@ -374,6 +411,160 @@ test('project rows can be reordered and retain their order after reload', async 
   await row('Project D').dragTo(row('Project C'));
   await expect.poll(names).toEqual(['Project B', 'Project C', 'Project D']);
   await expect(page.getByRole('alert')).toContainText(/並び順|project order/);
+});
+
+test('markdown soft line breaks remain on one line in chat and file views', async ({ page }) => {
+  const projectId = '00000000-0000-4000-8000-000000000001';
+  const markdown = 'alpha\nbeta\n\ngamma';
+  await page.route(/\/api\/projects(?:[/?]|$)/, route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = path === '/api/projects' ? [{ id: projectId, name: 'Line break project' }]
+      : path.endsWith('/files') ? [{ id: 'report', file_path: 'lines.md', source: 'agent' }]
+        : path.endsWith('/messages') ? [{ id: 'message', role: 'assistant', content: markdown }]
+          : path.endsWith('/report/view') ? { content: markdown, path: 'lines.md' }
+            : path.endsWith('/runs/current') ? { status: 'idle' } : [];
+    return route.fulfill({ json });
+  });
+  await page.routeWebSocket('**/ws/projects/*/chat', () => {});
+  await page.goto('/');
+  await page.getByText('Line break project', { exact: true }).click();
+  const verify = async (container: ReturnType<Page['locator']>) => {
+    const paragraphs = container.locator('p');
+    await expect(paragraphs).toHaveCount(2);
+    await expect(paragraphs.first().locator('br')).toHaveCount(0);
+    const sameLine = await paragraphs.first().evaluate((paragraph) => {
+      const text = paragraph.firstChild!;
+      const first = document.createRange();
+      const second = document.createRange();
+      first.setStart(text, 0);
+      first.setEnd(text, 5);
+      second.setStart(text, 6);
+      second.setEnd(text, 10);
+      return first.getBoundingClientRect().top === second.getBoundingClientRect().top;
+    });
+    expect(sameLine).toBe(true);
+    await expect(paragraphs.nth(1)).toHaveText('gamma');
+  };
+  await verify(page.locator('#center-chat-panel .prose'));
+  await page.locator('section').locator('[title="lines.md"]').locator('..').getByRole('button', { name: /表示|View/ }).click();
+  await verify(page.getByRole('tabpanel', { name: 'lines.md' }).locator('.prose'));
+});
+
+test('markdown file links open project files in center tabs', async ({ page }) => {
+  const projectId = '00000000-0000-4000-8000-000000000001';
+  const files = [
+    { id: 'guide', file_path: 'docs/nested/guide.md', source: 'agent' },
+    { id: 'note', file_path: 'docs/notes 日本.md', source: 'agent' },
+    { id: 'other-note', file_path: 'notes 日本.md', source: 'agent' },
+    { id: 'paper', file_path: 'docs/paper.pdf', source: 'agent' },
+  ];
+  await page.route(/\/api\/projects(?:[/?]|$)/, route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = path === '/api/projects' ? [{ id: projectId, name: 'Link project' }]
+      : path.endsWith('/files') ? files
+        : path.endsWith('/messages') ? [{ id: 'message', role: 'assistant', content: `[Guide](docs/nested/guide.md) [Absolute](/srv/aira/projects/${projectId}/workspace/docs/nested/guide.md) [External](https://example.com)` }]
+          : path.endsWith('/guide/view') ? { content: '[Notes](../notes%20%E6%97%A5%E6%9C%AC.md) [Paper](../paper.pdf) [Missing](missing.md) [Escape](../../../outside.txt)', path: 'docs/nested/guide.md' }
+            : path.endsWith('/note/view') ? { content: '# Correct notes', path: 'docs/notes 日本.md' }
+              : path.endsWith('/runs/current') ? { status: 'idle' } : [];
+    return route.fulfill({ json });
+  });
+  await page.routeWebSocket('**/ws/projects/*/chat', () => {});
+  await page.goto('/');
+  await page.getByText('Link project', { exact: true }).click();
+  const chat = page.locator('#center-chat-panel');
+  await expect(chat.getByRole('link', { name: 'External' })).toHaveAttribute('href', 'https://example.com');
+  await expect(chat.getByRole('link', { name: 'External' })).toHaveAttribute('target', '_blank');
+  await page.locator('button[title="Hide panel"]').click();
+  await chat.getByRole('link', { name: 'Guide' }).click();
+  const guide = page.getByRole('tabpanel', { name: 'guide.md' });
+  await expect(guide.getByRole('link', { name: 'Notes' })).toBeVisible();
+  await guide.getByRole('link', { name: 'Missing' }).click();
+  await expect(guide.getByRole('alert')).toBeVisible();
+  await guide.getByRole('link', { name: 'Escape' }).click();
+  await expect(guide.getByRole('alert')).toBeVisible();
+  await guide.getByRole('link', { name: 'Notes' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'notes 日本.md' }).getByRole('heading', { name: 'Correct notes' })).toBeVisible();
+  await page.getByRole('tab', { name: 'guide.md' }).click();
+  await expect(guide.getByRole('alert')).toHaveCount(0);
+  await guide.getByRole('link', { name: 'Paper' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'paper.pdf' }).locator('iframe[title="docs/paper.pdf"]')).toBeVisible();
+  await page.getByRole('tab', { name: /チャット|Chat/ }).click();
+  await chat.getByRole('link', { name: 'Absolute' }).click();
+  await expect(page.getByRole('tab', { name: 'guide.md' })).toHaveCount(1);
+  await expect(guide).toBeVisible();
+});
+
+test('File Inventory paths open registered files from chat and reports', async ({ page }) => {
+  const projectId = '00000000-0000-4000-8000-000000000001';
+  const files = [
+    { id: 'report', file_path: 'docs/reports/report.md', source: 'agent' },
+    { id: 'notes', file_path: 'docs/notes 日本 #?.md', source: 'agent' },
+  ];
+  await page.route(/\/api\/projects(?:[/?]|$)/, route => {
+    const path = new URL(route.request().url()).pathname;
+    const json = path === '/api/projects' ? [{ id: projectId, name: 'Inventory project' }]
+      : path.endsWith('/files') ? files
+        : path.endsWith('/messages') ? [{
+          id: 'message', role: 'assistant',
+          content: '[Report](docs/reports/report.md)\n\n## File Inventory\n\n`docs/notes 日本 #?.md`',
+        }]
+          : path.endsWith('/report/view') ? {
+            content: '## File Inventory\n\n`../notes 日本 #?.md` と `missing.md`',
+            path: 'docs/reports/report.md',
+          }
+            : path.endsWith('/notes/view') ? { content: '# Inventory target', path: 'docs/notes 日本 #?.md' }
+              : path.endsWith('/runs/current') ? { status: 'idle' } : [];
+    return route.fulfill({ json });
+  });
+  await page.routeWebSocket('**/ws/projects/*/chat', () => {});
+  await page.goto('/');
+  await page.getByText('Inventory project', { exact: true }).click();
+  const chat = page.locator('#center-chat-panel');
+  await chat.getByRole('link', { name: 'docs/notes 日本 #?.md' }).click();
+  const notes = page.getByRole('tabpanel', { name: 'notes 日本 #?.md' });
+  await expect(notes.getByRole('heading', { name: 'Inventory target' })).toBeVisible();
+  await page.getByRole('tab', { name: /チャット|Chat/ }).click();
+  await chat.getByRole('link', { name: 'Report' }).click();
+  const report = page.getByRole('tabpanel', { name: 'report.md' });
+  await expect(report.getByRole('link', { name: 'missing.md' })).toHaveCount(0);
+  await report.getByRole('link', { name: '../notes 日本 #?.md' }).click();
+  await expect(notes.getByRole('heading', { name: 'Inventory target' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'notes 日本 #?.md' })).toHaveCount(1);
+});
+
+test('a pending markdown file link cannot open in a different project', async ({ page }) => {
+  const first = '00000000-0000-4000-8000-000000000001';
+  const second = '00000000-0000-4000-8000-000000000002';
+  let delayFiles = false;
+  let waiting = false;
+  let release: () => void = () => {};
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/projects(?:[/?]|$)/, async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === `/api/projects/${first}/files` && delayFiles) {
+      waiting = true;
+      await blocked;
+    }
+    const json = path === '/api/projects' ? [{ id: first, name: 'Link source' }, { id: second, name: 'Other project' }]
+      : path === `/api/projects/${first}/files` ? [{ id: 'target', file_path: 'target.md', source: 'agent' }]
+        : path === `/api/projects/${first}/messages` ? [{ id: 'message', role: 'assistant', content: '[Target](target.md)' }]
+          : path.endsWith('/runs/current') ? { status: 'idle' } : [];
+    return route.fulfill({ json });
+  });
+  await page.routeWebSocket('**/ws/projects/*/chat', () => {});
+  await page.goto('/');
+  await page.getByTestId('project-item').filter({ hasText: 'Link source' }).click();
+  await expect(page.locator('[title="target.md"]')).toBeVisible();
+  delayFiles = true;
+  await page.getByRole('link', { name: 'Target' }).click();
+  await expect.poll(() => waiting).toBe(true);
+  await page.getByTestId('project-item').filter({ hasText: 'Other project' }).click();
+  const completed = page.waitForResponse(response => response.url().endsWith(`/api/projects/${first}/files`));
+  release();
+  await completed;
+  await page.waitForTimeout(100);
+  await expect(page.getByTestId('center-project-name')).toHaveText('Project: Other project');
+  await expect(page.getByRole('tab', { name: 'target.md' })).toHaveCount(0);
 });
 
 test('center tabs keep chat fixed and allow opening, reordering and closing files', async ({ page }) => {

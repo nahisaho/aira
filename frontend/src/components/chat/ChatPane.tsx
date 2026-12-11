@@ -8,7 +8,7 @@ import { useT } from '../../useT';
 import { MessageItem } from './MessageItem';
 import { runsApi } from '../../api/client';
 
-export function ChatPane() {
+export function ChatPane({ onOpenFileLink }: { onOpenFileLink: (href: string) => Promise<void> | null }) {
   const { messages, loading, sending, runStatus, progressMessage, fetchMessages, sendMessage } = useChatStore();
   const activeProjectId = useProjectStore((s) => s.activeProjectId);
   const fetchCurrentRun = useFilesStore((s) => s.fetchCurrentRun);
@@ -76,7 +76,7 @@ export function ChatPane() {
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {loading && <p className={`text-sm ${light ? 'text-gray-400' : 'text-gray-500'}`}>{t('chat.loadingMessages')}</p>}
         {messages.map((msg) => (
-          <MessageItem key={msg.id} role={msg.role} content={msg.content} />
+          <MessageItem key={msg.id} role={msg.role} content={msg.content} onOpenFileLink={onOpenFileLink} />
         ))}
         {isActive && <ThinkingIndicator light={light} message={progressMessage ?? undefined} onStop={handleStop} />}
         <div ref={messagesEndRef} />

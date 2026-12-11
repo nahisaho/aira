@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import { useT } from '../../useT';
 
@@ -19,10 +19,12 @@ interface MarkdownContentProps {
   html: string;
   className?: string;
   dark?: boolean;
+  onOpenFileLink?: (href: string) => Promise<void> | null;
 }
 
-export function MarkdownContent({ html, className = '', dark = true }: MarkdownContentProps) {
+export function MarkdownContent({ html, className = '', dark = true, onOpenFileLink }: MarkdownContentProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [linkError, setLinkError] = useState(false);
   const t = useT();
   const smilesError = t('markdown.smilesError');
 
@@ -104,10 +106,29 @@ export function MarkdownContent({ html, className = '', dark = true }: MarkdownC
   }, [html, dark, smilesError]);
 
   return (
-    <div
-      ref={ref}
-      className={className}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        ref={ref}
+        className={className}
+        onClick={(event) => {
+          if (!onOpenFileLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (!(event.target instanceof Element)) return;
+          const link = event.target.closest('a');
+          if (!link || !event.currentTarget.contains(link)) return;
+          const href = link.getAttribute('href');
+          if (!href) return;
+          const pending = onOpenFileLink(href);
+          if (!pending) return;
+          event.preventDefault();
+          setLinkError(false);
+          pending.catch((error) => {
+            console.warn('[MarkdownContent] File link failed:', error);
+            setLinkError(true);
+          });
+        }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {linkError && <p role="alert" className="text-red-500 text-sm">{t('files.linkOpenError')}</p>}
+    </>
   );
 }

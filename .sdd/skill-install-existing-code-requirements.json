@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "identity": "musubix7@0.1.8",
+  "mode": "copy",
+  "files": {
+    "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+    "SKILL.md": "74f0939b299e2c9a52a4b67f1ac1c569f00388e62ee2eeb72bb54eff517332ec"
+  },
+  "targets": [
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "SKILL.md": "74f0939b299e2c9a52a4b67f1ac1c569f00388e62ee2eeb72bb54eff517332ec"
+      }
+    },
+    {
+      "link": null,
+      "files": {
+        "LICENSE": "3363377bb6dce0fc69aff81727073c71f93a9dcfce3d42c7f64bcebef644b726",
+        "SKILL.md": "74f0939b299e2c9a52a4b67f1ac1c569f00388e62ee2eeb72bb54eff517332ec"
+      }
+    }
+  ]
+}

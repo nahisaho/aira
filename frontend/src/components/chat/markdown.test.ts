@@ -15,6 +15,23 @@ describe('renderMarkdown', () => {
     expect(html).toContain('<em>world</em>');
   });
 
+  it('joins ordinary consecutive lines and separates paragraphs at a blank line', () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderMarkdown('一行目\n二行目\n\n三行目');
+    const paragraphs = container.querySelectorAll('p');
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0].textContent).toBe('一行目\n二行目');
+    expect(paragraphs[0].querySelector('br')).toBeNull();
+    expect(paragraphs[1].textContent).toBe('三行目');
+  });
+
+  it('preserves explicit Markdown line breaks and code block newlines', () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderMarkdown('first  \nsecond\\\nthird\n\n```\none\ntwo\n```');
+    expect(container.querySelectorAll('p br')).toHaveLength(2);
+    expect(container.querySelector('pre')?.textContent).toContain('one\ntwo');
+  });
+
   it('renders code blocks with language', () => {
     const html = renderMarkdown('```js\nconsole.log("hi")\n```');
     expect(html).toContain('<pre');
@@ -25,6 +42,41 @@ describe('renderMarkdown', () => {
   it('renders inline code', () => {
     const html = renderMarkdown('use `npm install`');
     expect(html).toContain('<code>npm install</code>');
+  });
+
+  it('links registered inline file paths only inside a File Inventory section', () => {
+    const markdown = [
+      '# Report',
+      'Outside: `../notes 日本 #?.md`.',
+      '## File Inventory — ファイル一覧',
+      '`../notes 日本 #?.md` and `missing.md` and `results/`.',
+      '[Existing](../other.md) and [`other.md`](../other.md).',
+      '```',
+      '../notes 日本 #?.md',
+      '```',
+      '### Details',
+      '`../other.md`',
+      '## Next section',
+      '`../other.md`',
+    ].join('\n\n');
+    const html = renderMarkdown(markdown, {
+      inventoryFilePaths: ['notes 日本 #?.md', 'other.md'],
+      sourcePath: 'docs/report.md',
+    });
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const links = Array.from(container.querySelectorAll('a'));
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      '../notes%20%E6%97%A5%E6%9C%AC%20%23%3F.md',
+      '../other.md',
+      '../other.md',
+      '../other.md',
+    ]);
+    expect(links[0].querySelector('code')?.textContent).toBe('../notes 日本 #?.md');
+    expect(container.querySelectorAll('pre a')).toHaveLength(0);
+    expect(container.querySelector('p')?.querySelector('a')).toBeNull();
+    expect(container.textContent).toContain('missing.md');
+    expect(container.textContent).toContain('results/');
   });
 
   it('renders inline LaTeX as MathML', () => {
