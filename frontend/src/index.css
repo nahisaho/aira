@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @plugin "@tailwindcss/typography";
 
 @custom-variant light (.light &);
@@ -21,14 +21,32 @@
   transform: perspective(80px) rotateX(8deg);
   transform-origin: bottom;
 }
-.center-tab.light { color: #4b5563; }
-.center-tab.light::before { background: #d1d5db; }
-.center-tab.center-tab-active { color: #f9fafb; }
-.center-tab.center-tab-active::before { background: #1f2937; }
-.center-tab.light.center-tab-active { color: #111827; }
-.center-tab.light.center-tab-active::before { background: #fff; }
-.center-tab[draggable="true"] { cursor: grab; }
-.center-tab[draggable="true"]:active { cursor: grabbing; }
+.center-tab.light {
+  color: #4b5563;
+}
+.center-tab.light::before {
+  background: #d1d5db;
+}
+.center-tab.center-tab-active {
+  color: #f9fafb;
+}
+.center-tab.center-tab-active::before {
+  background: #1f2937;
+}
+.center-tab.light.center-tab-active {
+  color: #111827;
+}
+.center-tab.light.center-tab-active::before {
+  background: #fff;
+}
+.center-tab[data-file-tab] .center-tab-label {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.center-tab[data-file-tab] .center-tab-label:active {
+  cursor: grabbing;
+}
 .center-tab-label {
   max-width: 13rem;
   overflow: hidden;
@@ -41,7 +59,10 @@
   padding: 0.45rem 0.65rem 0.45rem 0;
   font-size: 0.75rem;
 }
-.center-tab-label:hover, .center-tab-close:hover { color: #60a5fa; }
+.center-tab-label:hover,
+.center-tab-close:hover {
+  color: #60a5fa;
+}
 
 /* Light mode base styles */
 .light {
@@ -59,9 +80,18 @@
 
 /* Indeterminate progress bar animation */
 @keyframes indeterminate {
-  0% { transform: translateX(-100%); width: 40%; }
-  50% { transform: translateX(60%); width: 60%; }
-  100% { transform: translateX(200%); width: 40%; }
+  0% {
+    transform: translateX(-100%);
+    width: 40%;
+  }
+  50% {
+    transform: translateX(60%);
+    width: 60%;
+  }
+  100% {
+    transform: translateX(200%);
+    width: 40%;
+  }
 }
 
 .prose-invert pre {
@@ -116,12 +146,32 @@ pre.not-prose {
   padding: 4px 8px;
   white-space: nowrap;
 }
-.excel-light table { color: #1e293b; }
-.excel-light th { background: #f1f5f9; border-color: #cbd5e1; font-weight: 600; }
-.excel-light td { border-color: #e2e8f0; }
-.excel-light tr:hover td { background: #f8fafc; }
+.excel-light table {
+  color: #1e293b;
+}
+.excel-light th {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  font-weight: 600;
+}
+.excel-light td {
+  border-color: #e2e8f0;
+}
+.excel-light tr:hover td {
+  background: #f8fafc;
+}
 
-.excel-dark table { color: #e2e8f0; }
-.excel-dark th { background: #1e293b; border-color: #475569; font-weight: 600; }
-.excel-dark td { border-color: #334155; }
-.excel-dark tr:hover td { background: #1e293b; }
+.excel-dark table {
+  color: #e2e8f0;
+}
+.excel-dark th {
+  background: #1e293b;
+  border-color: #475569;
+  font-weight: 600;
+}
+.excel-dark td {
+  border-color: #334155;
+}
+.excel-dark tr:hover td {
+  background: #1e293b;
+}

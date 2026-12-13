@@ -1,0 +1,77 @@
+import { test, expect, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const files = ['alpha.txt', 'beta.txt', 'gamma.txt'].map((file_path, index) => ({
+    id: `file-${index}`,
+    project_id: projectId,
+    file_path,
+    source: 'agent',
+    size_bytes: 20,
+  }));
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const data =
+      path === '/api/projects'
+        ? [{ id: projectId, name: 'File tab test' }]
+        : path.endsWith('/files')
+          ? files
+          : path.endsWith('/view')
+            ? { content: 'Preview content' }
+            : path.endsWith('/current')
+              ? null
+              : [];
+    await route.fulfill({ json: data });
+  });
+  await page.goto('/');
+  await page.getByText('File tab test', { exact: true }).click();
+  const viewButtons = page.getByRole('button', { name: /👁/ });
+  await expect(viewButtons).toHaveCount(3);
+  for (let index = 0; index < 3; index++) {
+    await viewButtons.nth(index).click();
+  }
+  await expect(page.getByRole('tab')).toHaveCount(4);
+});
+
+async function dragTab(page: Page, source: string, target: string) {
+  const from = await page.getByRole('tab', { name: source, exact: true }).boundingBox();
+  const to = await page.getByRole('tab', { name: target, exact: true }).boundingBox();
+  if (!from || !to) throw new Error('Tab is not visible');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2);
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
+}
+
+test('reorders file tabs in both directions while the mouse is held down', async ({ page }) => {
+  const tabs = page.getByRole('tab');
+  const chatName = await page.locator('#center-chat-tab').innerText();
+  await dragTab(page, 'alpha.txt', 'gamma.txt');
+  await expect(tabs).toHaveText([chatName, 'beta.txt', 'gamma.txt', 'alpha.txt']);
+  await page.mouse.up();
+  await expect(page.getByRole('tab', { name: 'gamma.txt', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await dragTab(page, 'alpha.txt', 'beta.txt');
+  await expect(tabs).toHaveText([chatName, 'alpha.txt', 'beta.txt', 'gamma.txt']);
+  await page.mouse.up();
+  await page.getByRole('tab', { name: 'alpha.txt', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'alpha.txt', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('keeps chat fixed when dragging a file onto it or dragging chat itself', async ({ page }) => {
+  const tabs = page.getByRole('tab');
+  const chatName = await page.locator('#center-chat-tab').innerText();
+  await dragTab(page, 'gamma.txt', chatName);
+  await page.mouse.up();
+  await expect(tabs.nth(0)).toHaveText(chatName);
+  await expect(tabs).toHaveCount(4);
+  const order = await tabs.allTextContents();
+  await dragTab(page, chatName, 'gamma.txt');
+  await page.mouse.up();
+  await expect(tabs).toHaveText(order);
+});

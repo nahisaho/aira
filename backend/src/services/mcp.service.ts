@@ -28,8 +28,8 @@ const SECRET_MASK = '***';
  * Built-in MCP servers seeded into every project.
  *
  * `enabledForExisting` — when seeding into an *already-created* project at
- * startup, this flag decides whether the MCP is enabled by default. New
- * projects (created after startup) always get every built-in enabled. Used to
+ * startup, this flag decides whether the MCP is enabled by default.
+ * `enabledForNew` controls the defaults for new projects. Used to
  * gradually introduce new built-ins without flipping behavior on running
  * workflows (see jupyter below).
  */
@@ -45,6 +45,7 @@ const BUILTIN_MCP_CONFIGS = [
       url: 'https://github.com/mims-harvard/ToolUniverse',
     },
     enabledForExisting: true,
+    enabledForNew: true,
   },
   {
     name: 'microsoft-learn',
@@ -54,6 +55,7 @@ const BUILTIN_MCP_CONFIGS = [
       description: 'Microsoft Learn MCP Server — search Microsoft docs, fetch articles, and find code samples. No authentication required.',
     },
     enabledForExisting: true,
+    enabledForNew: false,
   },
   {
     name: 'azure-mcp',
@@ -66,6 +68,7 @@ const BUILTIN_MCP_CONFIGS = [
       url: 'https://github.com/microsoft/mcp',
     },
     enabledForExisting: true,
+    enabledForNew: false,
   },
   {
     name: 'jupyter',
@@ -83,6 +86,7 @@ const BUILTIN_MCP_CONFIGS = [
     // Disabled on existing projects so v2.x users do not see behavior change
     // mid-workflow. Enabled by default on projects created from v3.0.0 onwards.
     enabledForExisting: false,
+    enabledForNew: true,
   },
 ];
 
@@ -163,8 +167,8 @@ const EMPTY_NOTEBOOK_JSON = NOTEBOOK_TEMPLATE_JSON;
  * Seed built-in MCP configs for a specific project.
  * Idempotent — skips if already present.
  *
- * @param opts.isNewProject — true when called from project creation; every
- * built-in is enabled. When false (startup seeding into existing projects),
+ * @param opts.isNewProject — true when called from project creation;
+ * each built-in's `enabledForNew` decides the default state. When false,
  * each built-in's `enabledForExisting` decides the default state.
  */
 export function seedBuiltinMcpForProject(
@@ -187,7 +191,7 @@ export function seedBuiltinMcpForProject(
     ).get(projectId, mcp.name);
     if (existing) continue;
 
-    const enabledByDefault = isNewProject ? true : (mcp.enabledForExisting ?? true);
+    const enabledByDefault = isNewProject ? mcp.enabledForNew : mcp.enabledForExisting;
     const enabled = enabledByDefault ? 1 : 0;
 
     const id = crypto.randomUUID();

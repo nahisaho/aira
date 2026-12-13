@@ -11,9 +11,9 @@ interface ProjectStore {
 
   fetchProjects: () => Promise<void>;
   fetchProjectSkills: (projectId: string) => Promise<void>;
-  createProject: (name: string) => Promise<Project>;
+  createProject: (name: string, description?: string) => Promise<Project>;
   deleteProject: (id: string) => Promise<void>;
-  renameProject: (id: string, name: string) => Promise<void>;
+  updateProject: (id: string, updates: { name?: string; description?: string }) => Promise<void>;
   setActiveProject: (id: string | null) => void;
 }
 
@@ -55,8 +55,8 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     }
   },
 
-  createProject: async (name: string) => {
-    const project = await projectsApi.create(name);
+  createProject: async (name: string, description?: string) => {
+    const project = await projectsApi.create(name, description);
     set((s) => ({ projects: [project, ...s.projects] }));
     return project;
   },
@@ -69,8 +69,8 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     }));
   },
 
-  renameProject: async (id: string, name: string) => {
-    const updated = await projectsApi.update(id, { name });
+  updateProject: async (id: string, updates: { name?: string; description?: string }) => {
+    const updated = await projectsApi.update(id, updates);
     set((s) => ({
       projects: s.projects.map((p) => (p.id === id ? updated : p)),
     }));

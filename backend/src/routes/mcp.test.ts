@@ -15,8 +15,6 @@ import {
   resetJupyterStateForTesting,
   setJupyterStateForTesting,
 } from '../services/jupyter-server.js';
-import fs from 'node:fs';
-
 const PROJECT_ID = 'b0000000-0000-0000-0000-000000000001';
 
 describe('MCP routes — transport types (stdio / sse / http)', () => {
@@ -295,7 +293,7 @@ describe('Built-in seeding behavior (v3.0.0 jupyter)', () => {
     expect(row?.enabled).toBe(1);
   });
 
-  it('seeds the other built-ins as ENABLED regardless of isNewProject', () => {
+  it('preserves enabled defaults for the other built-ins on existing projects', () => {
     seedBuiltinMcpForProject(P_EXISTING, { isNewProject: false });
     const db = getDatabase();
     const rows = db.prepare(
@@ -303,6 +301,28 @@ describe('Built-in seeding behavior (v3.0.0 jupyter)', () => {
     ).all(P_EXISTING) as Array<{ name: string; enabled: number }>;
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect(r.enabled).toBe(1);
+  });
+
+  it('enables only jupyter and tooluniverse on new projects', () => {
+    seedBuiltinMcpForProject(P_NEW, { isNewProject: true });
+    const rows = getDatabase().prepare(
+      'SELECT name, enabled FROM project_mcp_configs WHERE project_id = ? AND builtin = 1 ORDER BY name',
+    ).all(P_NEW);
+    expect(rows).toEqual([
+      { name: 'azure-mcp', enabled: 0 },
+      { name: 'jupyter', enabled: 1 },
+      { name: 'microsoft-learn', enabled: 0 },
+      { name: 'tooluniverse', enabled: 1 },
+    ]);
+  });
+
+  it('does not overwrite user settings when seeding again at startup', () => {
+    seedBuiltinMcpForProject(P_NEW, { isNewProject: true });
+    const db = getDatabase();
+    db.prepare('UPDATE project_mcp_configs SET enabled = 1 - enabled WHERE project_id = ?').run(P_NEW);
+    const before = db.prepare('SELECT name, enabled FROM project_mcp_configs WHERE project_id = ? ORDER BY name').all(P_NEW);
+    seedBuiltinMcpForProject(P_NEW, { isNewProject: false });
+    expect(db.prepare('SELECT name, enabled FROM project_mcp_configs WHERE project_id = ? ORDER BY name').all(P_NEW)).toEqual(before);
   });
 });
 

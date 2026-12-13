@@ -1,6 +1,15 @@
 import { Fragment, useEffect, useState } from 'react';
-import { skillsApi, mcpApi, ragApi, type Skill, type McpConfig, type RagSettings, type RagStats } from '../../api/client';
+import {
+  skillsApi,
+  mcpApi,
+  ragApi,
+  type Skill,
+  type McpConfig,
+  type RagSettings,
+  type RagStats,
+} from '../../api/client';
 import { usePreferencesStore } from '../../stores/preferences';
+import { useProjectStore } from '../../stores/project';
 import { useT } from '../../useT';
 
 interface Props {
@@ -13,10 +22,118 @@ export function ProjectSettingsPane({ projectId, onClose }: Props) {
   const theme = usePreferencesStore((s) => s.theme);
   const light = theme === 'light';
   const [tab, setTab] = useState<'skills' | 'mcp' | 'rag'>('skills');
+  const project = useProjectStore((s) => s.projects.find((item) => item.id === projectId));
+  const updateProject = useProjectStore((s) => s.updateProject);
+  const [name, setName] = useState(() => project?.name ?? '');
+  const [memo, setMemo] = useState(() => project?.description ?? '');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [nameError, setNameError] = useState('');
+
+  const saveProject = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    const nextName = name.trim();
+    const nextMemo = memo.trim();
+    if (!nextName) {
+      setNameError(t('project.nameRequired'));
+      return;
+    }
+    setSaving(true);
+    setSaved(false);
+    setNameError('');
+    try {
+      await updateProject(projectId, {
+        ...(nextName !== project?.name ? { name: nextName } : {}),
+        ...(nextMemo !== (project?.description ?? '') ? { description: nextMemo } : {}),
+      });
+      setName(nextName);
+      setMemo(nextMemo);
+      setSaved(true);
+    } catch (error) {
+      setNameError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className={`rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto ${light ? 'bg-white' : 'bg-gray-800'}`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('project.settingsTitle')}
+        className={`relative rounded-lg p-6 w-[600px] max-h-[80vh] overflow-y-auto ${light ? 'bg-white' : 'bg-gray-800'}`}
+      >
+        <button
+          onClick={onClose}
+          className={`absolute top-3 right-3 ${light ? 'text-gray-500 hover:text-gray-800' : 'text-gray-400 hover:text-gray-200'}`}
+        >
+          ✕
+        </button>
+        <form onSubmit={saveProject} className="mb-4">
+          <label htmlFor="project-settings-name" className="block text-sm font-medium mb-2">
+            {t('project.nameLabel')}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="project-settings-name"
+              type="text"
+              value={name}
+              maxLength={100}
+              required
+              disabled={saving}
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'project-settings-name-error' : undefined}
+              onChange={(event) => {
+                setName(event.target.value);
+                setNameError('');
+                setSaved(false);
+              }}
+              className={`flex-1 min-w-0 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${light ? 'bg-gray-100 text-gray-900' : 'bg-gray-700 text-gray-100'}`}
+            />
+          </div>
+          <label htmlFor="project-settings-memo" className="block text-sm font-medium mt-4 mb-2">
+            {t('project.memoLabel')}
+          </label>
+          <textarea
+            id="project-settings-memo"
+            value={memo}
+            maxLength={500}
+            rows={4}
+            disabled={saving}
+            placeholder={t('project.memoPlaceholder')}
+            onChange={(event) => {
+              setMemo(event.target.value);
+              setNameError('');
+              setSaved(false);
+            }}
+            className={`w-full rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${light ? 'bg-gray-100 text-gray-900' : 'bg-gray-700 text-gray-100'}`}
+          />
+          <div className="flex justify-end mt-2">
+            <button
+              type="submit"
+              disabled={
+                saving ||
+                !name.trim() ||
+                (name.trim() === project?.name && memo.trim() === (project?.description ?? ''))
+              }
+              className="px-3 py-2 text-sm rounded bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50"
+            >
+              {saving ? t('project.saving') : t('settings.save')}
+            </button>
+          </div>
+          {nameError && (
+            <p id="project-settings-name-error" role="alert" className="text-xs text-red-400 mt-2">
+              {nameError}
+            </p>
+          )}
+          {saved && (
+            <p role="status" className="text-xs text-green-500 mt-2">
+              {t('project.saved')}
+            </p>
+          )}
+        </form>
         <div className="flex items-center justify-between mb-4">
           <div className="flex gap-2">
             <TabButton active={tab === 'skills'} onClick={() => setTab('skills')} light={light}>
@@ -29,7 +146,6 @@ export function ProjectSettingsPane({ projectId, onClose }: Props) {
               RAG
             </TabButton>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-200">✕</button>
         </div>
 
         {tab === 'skills' ? (

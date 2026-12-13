@@ -146,7 +146,7 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
               onClick={() => setActiveProject(project.id)}
               className="flex-1 text-left px-3 py-2 text-sm min-w-0"
             >
-              <span className="block truncate">{project.name}</span>
+              <span className="block whitespace-normal wrap-anywhere">{project.name}</span>
               {projectSkills[project.id]?.length > 0 && (
                 <span className={`block text-xs mt-0.5 truncate ${light ? 'text-blue-500' : 'text-blue-400'}`}>
                   {projectSkills[project.id].map((s) => s.name).join(', ')}
@@ -164,7 +164,8 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
                 setShowProjectSettings(project.id);
               }}
               className={`opacity-0 group-hover:opacity-100 px-1 text-xs ${light ? 'text-gray-400 hover:text-gray-600' : 'text-gray-500 hover:text-gray-300'}`}
-              title="Skills / MCP"
+              title={t('project.settingsTitle')}
+              aria-label={t('project.settingsTitle')}
             >
               ⚙
             </button>

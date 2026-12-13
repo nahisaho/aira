@@ -46,16 +46,19 @@ projectRoutes.post('/api/projects', async (c) => {
   }
 
   try {
+    const skillSetId = parsed.data.skillSetId ?? 'co-scientist';
+    const skill = skillsService.listAll().find(
+      (item) => item.id === skillSetId || item.name === skillSetId,
+    );
+    if (!skill && parsed.data.skillSetId === undefined) {
+      return c.json({ error: 'Default Agent co-scientist is not available' }, 503);
+    }
+
     const project = projectService.create(parsed.data.name, parsed.data.description);
     seedBuiltinMcpForProject(project.id, { isNewProject: true });
 
-    // Auto-assign skill set to new project only when explicitly specified.
-    if (parsed.data.skillSetId) {
-      const allSkills = skillsService.listAll();
-      const skill = allSkills.find((s: { id: string; name: string }) => s.id === parsed.data.skillSetId || s.name === parsed.data.skillSetId);
-      if (skill) {
-        skillsService.assignToProject(project.id, skill.id);
-      }
+    if (skill) {
+      skillsService.assignToProject(project.id, skill.id);
     }
     syncSkillFiles(project.id);
 

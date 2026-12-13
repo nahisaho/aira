@@ -16,12 +16,21 @@ type ProjectTabs = { files: FileTab[]; activeId: string | null };
 export function App() {
   const theme = usePreferencesStore((s) => s.theme);
   const projectId = useProjectStore((s) => s.activeProjectId);
-  const projectName = useProjectStore((s) => s.projects.find((project) => project.id === s.activeProjectId)?.name);
+  const projectName = useProjectStore(
+    (s) => s.projects.find((project) => project.id === s.activeProjectId)?.name,
+  );
   const t = useT();
   useAutoRefresh();
 
   const [projectTabs, setProjectTabs] = useState<Record<string, ProjectTabs>>({});
-  const draggedFile = useRef<string | null>(null);
+  const draggedFile = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    pointerId: number;
+    moving: boolean;
+  } | null>(null);
+  const suppressTabClick = useRef(false);
   const fileLinkRequest = useRef(0);
   const tabs = projectId ? projectTabs[projectId] : undefined;
   const openFiles = tabs?.files ?? [];
@@ -35,7 +44,7 @@ export function App() {
         ...state,
         [projectId]: {
           files: current.files.some((item) => item.id === file.id)
-            ? current.files.map((item) => item.id === file.id ? file : item)
+            ? current.files.map((item) => (item.id === file.id ? file : item))
             : [...current.files, file],
           activeId: file.id,
         },
@@ -49,16 +58,19 @@ export function App() {
     const workspaceMarker = `/projects/${projectId}/workspace/`;
     const absoluteIndex = target.startsWith('/') ? target.indexOf(workspaceMarker) : -1;
     if (target.startsWith('/') && absoluteIndex < 0) return null;
-    const rawPath = (absoluteIndex >= 0 ? target.slice(absoluteIndex + workspaceMarker.length) : target).split(/[?#]/, 1)[0];
+    const rawPath = (
+      absoluteIndex >= 0 ? target.slice(absoluteIndex + workspaceMarker.length) : target
+    ).split(/[?#]/, 1)[0];
     const request = ++fileLinkRequest.current;
     return (async () => {
       const path = decodeURIComponent(rawPath);
       if (!path || path.startsWith('/') || path.includes('\\') || path.includes('\0')) {
         throw new Error('Invalid project file path');
       }
-      const base = absoluteIndex < 0 && sourcePath?.includes('/')
-        ? sourcePath.slice(0, sourcePath.lastIndexOf('/') + 1)
-        : '';
+      const base =
+        absoluteIndex < 0 && sourcePath?.includes('/')
+          ? sourcePath.slice(0, sourcePath.lastIndexOf('/') + 1)
+          : '';
       const segments: string[] = [];
       for (const part of `${base}${path}`.split('/')) {
         if (!part || part === '.') continue;
@@ -70,12 +82,20 @@ export function App() {
         }
       }
       const files = await filesApi.list(projectId);
-      if (request !== fileLinkRequest.current || useProjectStore.getState().activeProjectId !== projectId) return;
+      if (
+        request !== fileLinkRequest.current ||
+        useProjectStore.getState().activeProjectId !== projectId
+      )
+        return;
       const file = files.find((item) => item.file_path === segments.join('/'));
       if (!file) throw new Error('Project file not found');
       openFile({ id: file.id, path: file.file_path });
     })().catch((error: unknown) => {
-      if (request === fileLinkRequest.current && useProjectStore.getState().activeProjectId === projectId) throw error;
+      if (
+        request === fileLinkRequest.current &&
+        useProjectStore.getState().activeProjectId === projectId
+      )
+        throw error;
     });
   };
 
@@ -95,9 +115,10 @@ export function App() {
       const index = current.files.findIndex((file) => file.id === id);
       if (index < 0) return state;
       const files = current.files.filter((file) => file.id !== id);
-      const activeId = current.activeId === id
-        ? files[Math.min(index, files.length - 1)]?.id ?? null
-        : current.activeId;
+      const activeId =
+        current.activeId === id
+          ? (files[Math.min(index, files.length - 1)]?.id ?? null)
+          : current.activeId;
       return { ...state, [projectId]: { files, activeId } };
     });
   };
@@ -117,11 +138,11 @@ export function App() {
     });
   };
 
-  const [leftCollapsed, setLeftCollapsed] = useState(() =>
-    localStorage.getItem('aira-left-collapsed') === 'true',
+  const [leftCollapsed, setLeftCollapsed] = useState(
+    () => localStorage.getItem('aira-left-collapsed') === 'true',
   );
-  const [rightCollapsed, setRightCollapsed] = useState(() =>
-    localStorage.getItem('aira-right-collapsed') === 'true',
+  const [rightCollapsed, setRightCollapsed] = useState(
+    () => localStorage.getItem('aira-right-collapsed') === 'true',
   );
 
   const toggleLeft = () => {
@@ -140,9 +161,7 @@ export function App() {
     <div
       data-testid="app-root"
       className={`flex h-screen ${
-        theme === 'light'
-          ? 'bg-gray-50 text-gray-900'
-          : 'bg-gray-900 text-gray-100'
+        theme === 'light' ? 'bg-gray-50 text-gray-900' : 'bg-gray-900 text-gray-100'
       }`}
     >
       {/* Left Sidebar */}
@@ -173,10 +192,16 @@ export function App() {
       {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Project name and right panel toggle */}
-        <div className={`flex items-center gap-1 px-2 py-1 border-b ${
-          theme === 'light' ? 'border-gray-200' : 'border-gray-700'
-        }`}>
-          <h2 data-testid="center-project-name" title={projectName} className="flex-1 min-w-0 truncate text-base font-semibold">
+        <div
+          className={`flex items-center gap-1 px-2 py-1 border-b ${
+            theme === 'light' ? 'border-gray-200' : 'border-gray-700'
+          }`}
+        >
+          <h2
+            data-testid="center-project-name"
+            title={projectName}
+            className="flex-1 min-w-0 truncate text-base font-semibold"
+          >
             Project: {projectName ?? t('panel.noProject')}
           </h2>
           <button
@@ -195,13 +220,55 @@ export function App() {
           role="tablist"
           aria-label={t('tabs.label')}
           className={`flex items-end min-w-0 px-2 pt-2 border-b ${theme === 'light' ? 'border-gray-300 bg-gray-100' : 'border-gray-600 bg-gray-900'}`}
+          onPointerDown={() => {
+            suppressTabClick.current = false;
+          }}
+          onPointerMove={(event) => {
+            const drag = draggedFile.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5)
+              return;
+            drag.moving = true;
+            suppressTabClick.current = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.preventDefault();
+            const target = document
+              .elementFromPoint(event.clientX, event.clientY)
+              ?.closest<HTMLElement>('[data-file-tab]');
+            if (target && event.currentTarget.contains(target) && target.dataset.fileTab) {
+              moveFile(drag.id, target.dataset.fileTab);
+            }
+          }}
+          onPointerUp={(event) => {
+            draggedFile.current = null;
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+          }}
+          onPointerCancel={() => {
+            draggedFile.current = null;
+            suppressTabClick.current = false;
+          }}
+          onClickCapture={(event) => {
+            if (!suppressTabClick.current) return;
+            suppressTabClick.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
           onKeyDown={(event) => {
-            if (!(event.target instanceof HTMLButtonElement) || event.target.getAttribute('role') !== 'tab') return;
-            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+            if (
+              !(event.target instanceof HTMLButtonElement) ||
+              event.target.getAttribute('role') !== 'tab'
+            )
+              return;
+            const buttons = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+            );
             const index = buttons.indexOf(event.target);
             let next: number;
             if (event.key === 'ArrowRight') next = (index + 1) % buttons.length;
-            else if (event.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+            else if (event.key === 'ArrowLeft')
+              next = (index - 1 + buttons.length) % buttons.length;
             else if (event.key === 'Home') next = 0;
             else if (event.key === 'End') next = buttons.length - 1;
             else return;
@@ -211,7 +278,15 @@ export function App() {
           }}
         >
           <div className={`center-tab shrink-0 ${!activeFile ? 'center-tab-active' : ''} ${theme}`}>
-            <button role="tab" id="center-chat-tab" aria-controls="center-chat-panel" aria-selected={!activeFile} tabIndex={activeFile ? -1 : 0} onClick={() => selectTab(null)} className="center-tab-label">
+            <button
+              role="tab"
+              id="center-chat-tab"
+              aria-controls="center-chat-panel"
+              aria-selected={!activeFile}
+              tabIndex={activeFile ? -1 : 0}
+              onClick={() => selectTab(null)}
+              className="center-tab-label"
+            >
               {t('chat.tab')}
             </button>
           </div>
@@ -222,40 +297,70 @@ export function App() {
                 <div
                   key={file.id}
                   className={`center-tab shrink-0 ${activeFile?.id === file.id ? 'center-tab-active' : ''} ${theme}`}
-                  draggable
-                  onDragStart={(event) => {
-                    draggedFile.current = file.id;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', file.id);
-                  }}
-                  onDragEnd={() => { draggedFile.current = null; }}
-                  onDragOver={(event) => {
-                    if (draggedFile.current && draggedFile.current !== file.id) event.preventDefault();
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (draggedFile.current) moveFile(draggedFile.current, file.id);
-                    draggedFile.current = null;
-                  }}
+                  data-file-tab={file.id}
                 >
-                  <button role="tab" id={`center-file-tab-${file.id}`} aria-controls={`center-file-panel-${file.id}`} aria-selected={activeFile?.id === file.id} tabIndex={activeFile?.id === file.id ? 0 : -1} onClick={() => selectTab(file.id)} className="center-tab-label" title={file.path}>
+                  <button
+                    role="tab"
+                    id={`center-file-tab-${file.id}`}
+                    aria-controls={`center-file-panel-${file.id}`}
+                    aria-selected={activeFile?.id === file.id}
+                    tabIndex={activeFile?.id === file.id ? 0 : -1}
+                    onClick={() => selectTab(file.id)}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0 || !event.isPrimary) return;
+                      draggedFile.current = {
+                        id: file.id,
+                        x: event.clientX,
+                        y: event.clientY,
+                        pointerId: event.pointerId,
+                        moving: false,
+                      };
+                    }}
+                    className="center-tab-label"
+                    title={file.path}
+                  >
                     {name}
                   </button>
-                  <button className="center-tab-close" aria-label={`${t('files.close')}: ${name}`} onClick={() => closeFile(file.id)}>✕</button>
+                  <button
+                    className="center-tab-close"
+                    aria-label={`${t('files.close')}: ${name}`}
+                    onClick={() => closeFile(file.id)}
+                  >
+                    ✕
+                  </button>
                 </div>
               );
             })}
           </div>
         </div>
         <div className="flex-1 min-h-0">
-          <div id="center-chat-panel" role="tabpanel" aria-labelledby="center-chat-tab" hidden={!!activeFile} className="h-full">
+          <div
+            id="center-chat-panel"
+            role="tabpanel"
+            aria-labelledby="center-chat-tab"
+            hidden={!!activeFile}
+            className="h-full"
+          >
             <ChatPane onOpenFileLink={openFileLink} />
           </div>
-          {projectId && openFiles.map((file) => (
-            <div key={`${projectId}:${file.id}`} id={`center-file-panel-${file.id}`} role="tabpanel" aria-labelledby={`center-file-tab-${file.id}`} hidden={activeFile?.id !== file.id} className="h-full">
-              <FileViewer projectId={projectId} fileId={file.id} filePath={file.path} onOpenFileLink={openFileLink} />
-            </div>
-          ))}
+          {projectId &&
+            openFiles.map((file) => (
+              <div
+                key={`${projectId}:${file.id}`}
+                id={`center-file-panel-${file.id}`}
+                role="tabpanel"
+                aria-labelledby={`center-file-tab-${file.id}`}
+                hidden={activeFile?.id !== file.id}
+                className="h-full"
+              >
+                <FileViewer
+                  projectId={projectId}
+                  fileId={file.id}
+                  filePath={file.path}
+                  onOpenFileLink={openFileLink}
+                />
+              </div>
+            ))}
         </div>
       </div>
       <ResizablePanel
