@@ -73,17 +73,17 @@ export function ChatPane({ onOpenFileLink }: { onOpenFileLink: (href: string) =>
   return (
     <div className="flex flex-col h-full">
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto py-4 space-y-4">
         {loading && <p className={`text-sm ${light ? 'text-gray-400' : 'text-gray-500'}`}>{t('chat.loadingMessages')}</p>}
         {messages.map((msg) => (
           <MessageItem key={msg.id} role={msg.role} content={msg.content} onOpenFileLink={onOpenFileLink} />
         ))}
-        {isActive && <ThinkingIndicator light={light} message={progressMessage ?? undefined} onStop={handleStop} />}
+        {isActive && <div className="mx-4"><ThinkingIndicator light={light} message={progressMessage ?? undefined} onStop={handleStop} /></div>}
         <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}
-      <div className={`border-t p-4 ${light ? 'border-gray-200' : 'border-gray-700'}`}>
+      <div data-testid="chat-input-area" className={`ml-auto w-[85%] border-t p-4 ${light ? 'border-gray-200' : 'border-gray-700'}`}>
         {/* Connection status */}
         {wsStatus !== 'connected' && (
           <div className={`text-xs mb-2 px-2 py-1 rounded ${
@@ -100,7 +100,7 @@ export function ChatPane({ onOpenFileLink }: { onOpenFileLink: (href: string) =>
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t('chat.placeholder')}
-            className={`flex-1 rounded-lg px-4 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`flex-1 min-w-0 rounded-lg px-4 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 ${
               light
                 ? 'bg-white text-gray-900 border border-gray-300'
                 : 'bg-gray-800 text-gray-100'

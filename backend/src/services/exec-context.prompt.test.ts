@@ -112,6 +112,8 @@ describe('chat prompt formatting instructions', () => {
   function expectFormattingRules(prompt: string) {
     expect(prompt).toContain('Markdownの太字');
     expect(prompt).toContain('これは **重要。** です。');
+    expect(prompt).toContain('結果は **29.764%** でした。');
+    expect(prompt).not.toContain('**29.764%**でした。');
     expect(prompt).toContain('行頭・行末');
     expect(prompt).toContain('コード');
     expect(prompt).toContain('数式');

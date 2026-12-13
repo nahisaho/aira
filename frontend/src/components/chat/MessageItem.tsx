@@ -50,16 +50,16 @@ export function MessageItem({ role, content, onOpenFileLink }: MessageItemProps)
 
   if (role === 'user') {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[80%] px-4 py-2 rounded-lg text-sm bg-blue-600 text-white">
-          <pre className="whitespace-pre-wrap font-sans">{content}</pre>
+      <div data-testid="user-message" className="ml-auto w-[85%] px-4">
+        <div className="w-full px-4 py-2 rounded-lg text-sm bg-blue-600 text-white">
+          <pre className="whitespace-pre-wrap wrap-anywhere font-sans">{content}</pre>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex justify-start">
+    <div className="flex justify-start mx-4">
       <div className={`max-w-[80%] px-4 py-2 rounded-lg text-sm ${
         light
           ? 'bg-gray-100 text-gray-900'

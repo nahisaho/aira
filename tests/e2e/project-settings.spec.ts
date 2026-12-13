@@ -1,5 +1,60 @@
 import { test, expect, type Page } from '@playwright/test';
 
+test('moves projects to the top and bottom edges and preserves the order after reload', async ({
+  page,
+}) => {
+  const names = [
+    'Alpha',
+    'Bravo project with a long name that wraps over several lines',
+    'Charlie',
+    'Delta',
+  ];
+  const projects = names.map((name, index) => ({
+    id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, '0')}`,
+    name,
+  }));
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    await route.fulfill({
+      json: path === '/api/projects' ? projects : path.endsWith('/current') ? null : [],
+    });
+  });
+  await page.goto('/');
+  const items = page.getByTestId('project-item');
+  await expect(items).toHaveText(names);
+  await items.filter({ hasText: 'Alpha' }).click();
+  const list = page.getByTestId('project-list');
+  const bounds = await list.boundingBox();
+  if (!bounds) throw new Error('Project list is not visible');
+
+  async function dragCharlieTo(y: number) {
+    const source = await items.filter({ hasText: 'Charlie' }).boundingBox();
+    if (!source || !bounds) throw new Error('Project is not visible');
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width / 2, y, { steps: 20 });
+  }
+
+  const bravo = await items.filter({ hasText: names[1] }).boundingBox();
+  if (!bravo) throw new Error('Project is not visible');
+  await dragCharlieTo(bravo.y + bravo.height / 2);
+  await expect(items).toHaveText([names[0], names[2], names[1], names[3]]);
+  await page.mouse.up();
+  await dragCharlieTo(bounds.y + bounds.height - 2);
+  await expect(items).toHaveText([names[0], names[1], names[3], names[2]]);
+  await page.mouse.up();
+  await expect(page.getByTestId('center-project-name')).toContainText('Alpha');
+  await dragCharlieTo(bounds.y + 2);
+  const expected = [names[2], names[0], names[1], names[3]];
+  await expect(items).toHaveText(expected);
+  await page.mouse.up();
+  await expect(page.getByTestId('center-project-name')).toContainText('Alpha');
+  await page.reload();
+  await expect(items).toHaveText(expected);
+  await items.filter({ hasText: 'Charlie' }).click();
+  await expect(page.getByTestId('center-project-name')).toContainText('Charlie');
+});
+
 for (const name of [
   'A long project name with several words that should remain fully visible in the sidebar',
   'UnbrokenProjectName'.repeat(5),

@@ -18,9 +18,15 @@ test.beforeEach(async ({ page }) => {
           ? files
           : path.endsWith('/view')
             ? { content: 'Preview content' }
-            : path.endsWith('/current')
-              ? null
-              : [];
+            : path.endsWith('/messages')
+              ? [
+                  { id: 'user-short', role: 'user', content: 'Sent message' },
+                  { id: 'user-long', role: 'user', content: 'LongUnbrokenMessage'.repeat(30) },
+                  { id: 'assistant', role: 'assistant', content: 'Assistant reply' },
+                ]
+              : path.endsWith('/current')
+                ? null
+                : [];
     await route.fulfill({ json: data });
   });
   await page.goto('/');
@@ -42,6 +48,33 @@ async function dragTab(page: Page, source: string, target: string) {
   await page.mouse.move(from.x + from.width / 2 + 6, from.y + from.height / 2);
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
 }
+
+test('right-aligns the chat input area at 85 percent of the center pane', async ({ page }) => {
+  await page.locator('#center-chat-tab').click();
+  for (const width of [1440, 1000]) {
+    await page.setViewportSize({ width, height: 900 });
+    const pane = await page.locator('#center-chat-panel').boundingBox();
+    const input = await page.getByTestId('chat-input-area').boundingBox();
+    if (!pane || !input) throw new Error('Chat input is not visible');
+    expect(Math.abs(input.width - pane.width * 0.85)).toBeLessThan(1);
+    expect(Math.abs(input.x + input.width - pane.x - pane.width)).toBeLessThan(1);
+    const messages = page.getByTestId('user-message');
+    await expect(messages).toHaveCount(2);
+    for (const message of await messages.all()) {
+      const box = await message.boundingBox();
+      if (!box) throw new Error('Sent message is not visible');
+      expect(Math.abs(box.width - pane.width * 0.85)).toBeLessThan(1);
+      expect(Math.abs(box.x - input.x)).toBeLessThan(1);
+      expect(Math.abs(box.x + box.width - input.x - input.width)).toBeLessThan(1);
+      expect(await message.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
+    }
+    const textbox = page.getByRole('textbox');
+    await textbox.fill('Draft message');
+    await expect(textbox).toHaveValue('Draft message');
+  }
+});
 
 test('reorders file tabs in both directions while the mouse is held down', async ({ page }) => {
   const tabs = page.getByRole('tab');

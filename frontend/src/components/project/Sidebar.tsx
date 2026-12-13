@@ -38,7 +38,8 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
   const [projectOrder, setProjectOrder] = useState(loadProjectOrder);
   const [orderSaveError, setOrderSaveError] = useState(false);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
-  const draggedProject = useRef<string | null>(null);
+  const draggedProject = useRef<{ id: string; x: number; y: number; lastY: number; pointerId: number; moving: boolean } | null>(null);
+  const suppressProjectClick = useRef(false);
 
   useEffect(() => {
     fetchProjects();
@@ -49,6 +50,22 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
   const orderedProjects = [...projects].sort(
     (a, b) => (orderIndex.get(a.id) ?? -1) - (orderIndex.get(b.id) ?? -1),
   );
+
+  const moveProject = (id: string, to: number) => {
+    const next = orderedProjects.map((item) => item.id);
+    const from = next.indexOf(id);
+    if (from < 0 || to < 0 || to >= next.length || from === to) return;
+    next.splice(from, 1);
+    next.splice(to, 0, id);
+    setProjectOrder(next);
+    try {
+      localStorage.setItem(PROJECT_ORDER_KEY, JSON.stringify(next));
+      setOrderSaveError(false);
+    } catch (error) {
+      console.warn('[Sidebar] Could not save project order:', error);
+      setOrderSaveError(true);
+    }
+  };
 
   return (
     <div id="aira-sidebar" className="flex flex-col h-full p-3">
@@ -84,51 +101,72 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
         <img src="/AIRA_chibicara.png" alt="AIRA-α" className="w-54 h-54 object-contain" />
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-1">
+      <div
+        data-testid="project-list"
+        className="flex-1 overflow-y-auto space-y-1"
+        onPointerDown={() => { suppressProjectClick.current = false; }}
+        onPointerMove={(event) => {
+          const drag = draggedProject.current;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
+          drag.moving = true;
+          const direction = event.clientY - drag.lastY;
+          drag.lastY = event.clientY;
+          suppressProjectClick.current = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          event.preventDefault();
+          setDropTarget(drag.id);
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right) return;
+          const rows = event.currentTarget.querySelectorAll<HTMLElement>('[data-project-id]');
+          if (!rows.length) return;
+          if (event.clientY <= bounds.top + 8 || event.clientY < rows[0].getBoundingClientRect().top) {
+            moveProject(drag.id, 0);
+          } else if (event.clientY >= bounds.bottom - 8 || event.clientY > rows[rows.length - 1].getBoundingClientRect().bottom) {
+            moveProject(drag.id, orderedProjects.length - 1);
+          } else {
+            const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-project-id]');
+            if (target && event.currentTarget.contains(target)) {
+              const from = orderedProjects.findIndex((item) => item.id === drag.id);
+              const to = orderedProjects.findIndex((item) => item.id === target.dataset.projectId);
+              if ((direction < 0 && to < from) || (direction > 0 && to > from)) {
+                moveProject(drag.id, to);
+              }
+            }
+          }
+        }}
+        onPointerUp={(event) => {
+          draggedProject.current = null;
+          setDropTarget(null);
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+        onPointerCancel={() => {
+          draggedProject.current = null;
+          suppressProjectClick.current = false;
+          setDropTarget(null);
+        }}
+        onClickCapture={(event) => {
+          if (!suppressProjectClick.current) return;
+          suppressProjectClick.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
         {loading && <p className="text-xs text-gray-500">{t('sidebar.loading')}</p>}
         {orderSaveError && <p role="alert" className="text-xs text-red-500">{t('sidebar.orderSaveError')}</p>}
         {orderedProjects.map((project) => (
           <div
             key={project.id}
             data-testid="project-row"
-            draggable
+            data-project-id={project.id}
             title={t('sidebar.dragProject')}
-            onDragStart={(event) => {
-              draggedProject.current = project.id;
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('text/plain', project.id);
-            }}
-            onDragOver={(event) => {
-              if (draggedProject.current && draggedProject.current !== project.id) {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                setDropTarget(project.id);
-              }
-            }}
-            onDrop={(event) => {
-              const draggedId = draggedProject.current;
-              if (!draggedId || draggedId === project.id) return;
-              event.preventDefault();
-              const next = orderedProjects.map((item) => item.id);
-              const from = next.indexOf(draggedId);
-              const to = next.indexOf(project.id);
-              if (from < 0 || to < 0) return;
-              next.splice(from, 1);
-              next.splice(to, 0, draggedId);
-              setProjectOrder(next);
-              try {
-                localStorage.setItem(PROJECT_ORDER_KEY, JSON.stringify(next));
-                setOrderSaveError(false);
-              } catch (error) {
-                console.warn('[Sidebar] Could not save project order:', error);
-                setOrderSaveError(true);
-              }
-              draggedProject.current = null;
-              setDropTarget(null);
-            }}
-            onDragEnd={() => {
-              draggedProject.current = null;
-              setDropTarget(null);
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !event.isPrimary) return;
+              const button = event.target instanceof Element ? event.target.closest('button') : null;
+              if (button && button.dataset.testid !== 'project-item') return;
+              draggedProject.current = { id: project.id, x: event.clientX, y: event.clientY, lastY: event.clientY, pointerId: event.pointerId, moving: false };
             }}
             className={`group flex items-center rounded transition-colors cursor-grab active:cursor-grabbing ${dropTarget === project.id ? 'ring-2 ring-blue-400' : ''} ${
               activeProjectId === project.id
@@ -140,11 +178,11 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
                   : 'text-gray-300 hover:bg-gray-800'
             }`}
           >
-            <span aria-hidden="true" className="pl-1 text-gray-400">⋮⋮</span>
+            <span aria-hidden="true" className="pl-1 text-gray-400 touch-none select-none">⋮⋮</span>
             <button
               data-testid="project-item"
               onClick={() => setActiveProject(project.id)}
-              className="flex-1 text-left px-3 py-2 text-sm min-w-0"
+              className="flex-1 text-left px-3 py-2 text-sm min-w-0 touch-none select-none"
             >
               <span className="block whitespace-normal wrap-anywhere">{project.name}</span>
               {projectSkills[project.id]?.length > 0 && (
