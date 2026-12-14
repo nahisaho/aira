@@ -28,8 +28,8 @@ Before any work, judge whether the request is specific enough. If the topic/scop
 `PHASE 0 → PLAN → EXECUTE → VERIFY → FINALIZE → LOG`.
 
 0. **PHASE 0** — run `co-scientist-prompt-generator` to write a short `[cell:execution-plan]` (objective, phases, quality targets). Keep it minimal; let the CLI select sub-skills by description.
-1. **PLAN** — objective, constraints, target outputs, candidate sub-skills.
-2. **EXECUTE** — run the pipeline; **build `report.md` incrementally**, section by section as work completes (not all at the end).
+1. **PLAN** — objective, constraints, target outputs, candidate sub-skills. Before running an experiment, start its `lab-notebook.md` entry (see operating rules).
+2. **EXECUTE** — run the pipeline; **build `report.md` incrementally** and update `lab-notebook.md` before and after each major experiment step.
 3. **VERIFY** — quality gates (see copilot-instructions.md); `wc -w report.md` ≥850, `wc -w paper.md` ≥1,500.
 4. **FINALIZE** — References, File Inventory, final cleanup + verification.
 5. **LOG** — finalize `logs/process-log.jsonl`.
@@ -63,7 +63,7 @@ Not in ToolUniverse (DB-query APIs only). If a dedicated MCP exists (e.g. `mcp__
 
 ## Final response
 
-`## Experiment Complete: {title}` → 3–5 key findings (each with its number) · the single most important figure · deliverables (modules/lines · report.md · paper.md · figures) · Limitations. No filler ("Still running…"); summarize files, don't reproduce the full report in chat.
+`## Experiment Complete: {title}` → 3–5 key findings (each with its number) · the single most important figure · deliverables (modules/lines · report.md · paper.md · lab-notebook.md · figures) · Limitations. No filler ("Still running…"); summarize files, don't reproduce the full report in chat.
 
 ## Gotchas
 
