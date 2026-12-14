@@ -28,10 +28,11 @@ export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: File
   const isMarkdown = ['md', 'markdown'].includes(ext);
   const isExcel = ['xlsx', 'xls', 'xlsm', 'xlsb', 'csv'].includes(ext);
   const isPdf = ext === 'pdf';
+  const isPythonBytecode = filePath.toLowerCase().endsWith('.pyc');
 
   useEffect(() => {
-    if (isImage || isPdf) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- image/pdf render directly, no fetch needed
+    if (isImage || isPdf || isPythonBytecode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no content request needed
       setLoading(false);
       return;
     }
@@ -79,7 +80,7 @@ export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: File
       }
     });
     return unsub;
-  }, [projectId, fileId, isImage, isPdf, isExcel]);
+  }, [projectId, fileId, isImage, isPdf, isExcel, isPythonBytecode]);
 
   return (
     <div className={`h-full min-h-0 flex flex-col ${light ? 'bg-white' : 'bg-gray-800'}`}>
@@ -169,7 +170,11 @@ export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: File
             />
           )}
 
-          {content !== null && !isImage && !isMarkdown && (
+          {isPythonBytecode ? (
+            <p className={`text-sm ${light ? 'text-gray-600' : 'text-gray-300'}`}>
+              Python bytecode files cannot be previewed.
+            </p>
+          ) : content !== null && !isImage && !isMarkdown && (
             <pre className={`text-sm font-mono whitespace-pre-wrap ${
               light ? 'text-gray-800' : 'text-gray-200'
             }`}>

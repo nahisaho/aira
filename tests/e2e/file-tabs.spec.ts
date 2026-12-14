@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   const projectId = '11111111-1111-4111-8111-111111111111';
-  const files = ['alpha.txt', 'beta.txt', 'gamma.txt'].map((file_path, index) => ({
+  const textFiles = ['alpha.txt', 'beta.txt', 'gamma.txt'];
+  const files = [...textFiles, 'z-cache.PYC'].map((file_path, index) => ({
     id: `file-${index}`,
     project_id: projectId,
     file_path,
@@ -32,11 +33,31 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByText('File tab test', { exact: true }).click();
   const viewButtons = page.getByRole('button', { name: /👁/ });
-  await expect(viewButtons).toHaveCount(3);
-  for (let index = 0; index < 3; index++) {
+  await expect(viewButtons).toHaveCount(files.length);
+  for (let index = 0; index < textFiles.length; index++) {
     await viewButtons.nth(index).click();
   }
   await expect(page.getByRole('tab')).toHaveCount(4);
+});
+
+test('keeps Python bytecode downloadable without requesting a text preview', async ({ page }) => {
+  let bytecodePreviewRequested = false;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/files/file-3/view')) {
+      bytecodePreviewRequested = true;
+    }
+  });
+
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByText('Preview content', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /👁/ }).last().click();
+  await expect(panel.getByText('Python bytecode files cannot be previewed.')).toBeVisible();
+  await expect(panel.locator('pre')).toHaveCount(0);
+  await expect(panel.getByRole('link', { name: /Download/ })).toHaveAttribute(
+    'href',
+    /\/files\/file-3\/download$/,
+  );
+  expect(bytecodePreviewRequested).toBe(false);
 });
 
 async function dragTab(page: Page, source: string, target: string) {
