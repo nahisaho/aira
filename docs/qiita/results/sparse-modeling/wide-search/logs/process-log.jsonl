@@ -1,0 +1,11 @@
+{"time": "2026-12-15T06:16:23.208309+09:00", "event": "run_started", "output": "results/environment.json", "surface": "AIRA-managed Jupyter kernel via Jupyter MCP", "python": "3.12.12", "packages": {"numpy": "2.3.5", "scipy": "1.18.1", "scikit-learn": "1.9.1", "pandas": "3.0.6", "matplotlib": "3.11.2", "threadpoolctl": "3.7.0"}, "asset_sha256": "7a45ff8d1aa59b894e69ff147e60d2cd47880bc32b51300e8637a2a7a8c005c9", "skill_sha256": "78b7044220893b64275cbc0dc4e292cf4f71389e2b398df8c826ee303d03751d"}
+{"time": "2026-12-15T06:16:25.011006+09:00", "event": "file_written", "path": "results/legacy-regression.json", "exact_trials": 60, "max_rmse_delta": 5.551115123125783e-17, "max_visited_evidence_delta": 0.0}
+{"time": "2026-12-15T06:16:25.517601+09:00", "event": "experiment_started", "input": "run_wide_search.py", "reference": "prior-exact-trials.csv", "output": "results/trials.csv", "cell": "wide-experiment", "seed": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], "n": [30, 50, 700], "p": [200, 500], "width": 8, "depth": 4}
+{"time": "2026-12-15T06:19:53.531189+09:00", "event": "experiment_retry", "cell": "wide-rerun", "reason": "pandas NaN grouping key; numeric fits unchanged", "output": "results/verified"}
+{"time": "2026-12-15T06:22:41.854423+09:00", "event": "file_written", "path": "results/verified/trials.csv"}
+{"time": "2026-12-15T06:22:41.854559+09:00", "event": "file_written", "path": "results/verified/summary.csv"}
+{"time": "2026-12-15T06:22:41.854610+09:00", "event": "file_written", "path": "results/verified/warnings.json"}
+{"time": "2026-12-15T06:22:41.854753+09:00", "event": "experiment_completed", "trials": 840, "summary_rows": 42, "warnings": 0, "numeric_replay": "matched"}
+{"time": "2026-12-15T06:23:15.875524+09:00", "event": "analysis_verified", "trial_rows": 840, "summary_rows": 42, "figure": "figures/wide-search.png", "output": "results/verified/k-comparison.csv", "cell": "wide-results"}
+{"time": "2026-12-15T06:25:40.340638+09:00", "event": "report_finalized", "artifacts": ["lab-notebook.md", "report.md", "paper.md", "notebook.ipynb", "results/provenance-validation.json"], "native_gates_passed": 4}
+{"time": "2026-12-15T06:25:40.340734+09:00", "event": "run_completed", "exact_regression_trials": 60, "wide_datasets": 120, "wide_trial_rows": 840, "warnings": 0}

@@ -1,0 +1,5 @@
+{
+  "exact_trials": 60,
+  "max_rmse_delta": 5.551115123125783e-17,
+  "max_visited_evidence_delta": 0.0
+}

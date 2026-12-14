@@ -1,0 +1,88 @@
+{
+  "execution_surface": "AIRA-managed Jupyter kernel; notebook.ipynb [cell:run-experiment]",
+  "python": "/home/nahisaho/.local/share/aira/jupyter-venv/bin/python",
+  "python_version": "3.12.12 (main, Oct 28 2025, 12:10:49) [Clang 20.1.4 ]",
+  "platform": "Linux-6.18.64.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.6",
+    "matplotlib": "3.11.2",
+    "threadpoolctl": "3.7.0"
+  },
+  "asset_path": ".github/skills/co-scientist-ml-regression/assets/exhaustive_sparse.py",
+  "asset_sha256": "9cc2c4ef5b7c8651c8b933bcb90ee819b1db0f3983f3cbd8de3c4077212e2936",
+  "threads": 1,
+  "thread_libraries": [
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 32,
+      "prefix": "libgomp",
+      "filepath": "/home/nahisaho/.local/share/aira/jupyter-venv/lib/python3.12/site-packages/scikit_learn.libs/libgomp-e985bcbb.so.1.0.0",
+      "version": null
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 32,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/nahisaho/.local/share/aira/jupyter-venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 32,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/nahisaho/.local/share/aira/jupyter-venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-fdde5778.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    }
+  ],
+  "random_stream": "PCG64(SeedSequence([seed,role,n])); role=0 coefficients(n=0),1 train,2 test,3 CV",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "sample_sizes": [
+    700,
+    50,
+    30
+  ],
+  "features": 8,
+  "test_size": 1000,
+  "noise_variance": 0.1,
+  "coefficient_sd": 1,
+  "intercept_sd": 10,
+  "inclusion_priors": [
+    0.2,
+    0.5,
+    0.8
+  ],
+  "preprocessing": "StandardScaler in every Pipeline, fit only within training folds; y unscaled",
+  "selection": "abs(standardized coefficient)>1e-8; MAP by posterior subset, not coefficient threshold",
+  "uncertainty": "seed bootstrap 10000, seed=20261215; Wilson recovery; paired bootstrap and sign-flip, seed=20261216; Holm across 15 tests"
+}

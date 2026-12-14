@@ -1,7 +1,7 @@
 ---
 name: co-scientist-ml-regression
 description: |
-  ML regression and sparse modeling skill. Linear/nonlinear regression, polynomial features, L1/L2 regularization, Lasso, Elastic Net, exact subset search, Bayesian model averaging, cross-validation, and regression diagnostics.
+  ML regression and sparse modeling skill. Linear/nonlinear regression, Lasso, Elastic Net, exact Bayesian subset search through 15 features, bounded beam search through 500 features, model averaging, cross-validation, and regression diagnostics.
   Use for sparse modeling (sparse modelling, スパースモデリング, 疎モデリング), exhaustive-search sparse modeling (全状態探索型スパースモデリング, 全状態探索), Weight Diagrams, Lasso, Elastic Net, sparse regression, feature selection, regularized regression, or polynomial regression.
 ---
 
@@ -17,7 +17,7 @@ Linear/nonlinear regression and sparse modeling with L1/L2 regularization, featu
 - Cross-validation.
 - Regression diagnostics pipelines.
 - Sparse modeling and feature selection with Lasso or Elastic Net.
-- Exhaustive Bayesian subset regression and posterior inclusion probabilities.
+- Exhaustive or bounded Bayesian subset regression and posterior inclusion probabilities.
 
 ## Required Inputs
 
@@ -45,13 +45,17 @@ Use the project's existing Jupyter notebook and Python kernel. `numpy`, `scipy`,
 
 ### Exhaustive Search (全状態探索型スパースモデリング)
 
-When exact search is requested, use this method in place of the Lasso/Elastic Net fitting steps unless they are requested as baselines. The [Okada lecture](https://mns.k.u-tokyo.ac.jp/pdf/20230328.pdf#page=16) distinguishes exhaustive enumeration from L1 regularization. The bundled implementation evaluates all `2**p` subsets, including the intercept-only model, for **1–15** features (up to 32,768 models). Above that limit, report the candidate count and stop; do not silently screen or switch algorithms. If the user approves screening, use training data only and report that the search and posterior are conditional on the reduced candidate set.
+The [Okada lecture](https://mns.k.u-tokyo.ac.jp/pdf/20230328.pdf#page=16) distinguishes subset search from L1 regularization. Use subset search in place of Lasso/Elastic Net fitting unless they are requested as baselines. Choose and report the search mode before fitting:
+
+- **Exact (1–15 features):** `fit_exhaustive` evaluates all `2**p` subsets, including the intercept-only model. If the request requires exact search and `p > 15`, report the total candidate count and stop; never switch methods or screen features silently.
+- **Bounded beam search (up to 500 features):** Use `fit_beam_search` when an approximation is acceptable. It fits the empty model and every singleton, then expands only the best `beam_width` models at each size by one feature. It scores each distinct visited subset with the same marginal likelihood as exact search. Defaults are width 8 and maximum subset size 4 (allowed ranges 1–8 and 1–5). No input features are screened, but pruning can miss strong combinations, especially with dependent features. This is not exhaustive enumeration, AES-K, or a full-posterior estimate. Above 500 features, stop and report the limit.
 
 The likelihood is Gaussian with a fixed observation-noise SD in outcome units, independent zero-mean Gaussian priors on the intercept and included coefficients, and a common independent Bernoulli inclusion prior. These fixed priors are implementation choices, not settings prescribed by the lecture. Set the noise scale from prior knowledge or training-only calibration; document the method and test sensitivity to reasonable scales and inclusion priors. Do not tune on the holdout. If scaling predictors, fit preprocessing on training data and use the same column order and transform on the holdout. Interpret coefficients in the fitted units. If an input scale makes the calculation non-finite, rescale and record the corresponding changes to the prior and noise settings.
 
-Run this cell from a notebook in the project workspace root. Prepare `X_train`, `y_train`, `X_test`, `feature_names` (unique strings in column order), and `noise_sd` first.
+Run this cell from a notebook in the project workspace root. Prepare `X_train`, `y_train`, `X_test`, `feature_names` (unique strings in column order), `noise_sd`, and `inclusion_prior` first. For a wide sparse problem, justify the prior expected subset size `p * inclusion_prior` rather than copying the small-design default of 0.5.
 
 ```python
+import json
 from pathlib import Path
 import sys
 
@@ -59,35 +63,58 @@ import pandas as pd
 
 assets = Path(".github/skills/co-scientist-ml-regression/assets").resolve(strict=True)
 sys.path.insert(0, str(assets))
-from exhaustive_sparse import fit_exhaustive, plot_weight_diagram
+from exhaustive_sparse import fit_beam_search, fit_exhaustive, plot_weight_diagram
 
-fit = fit_exhaustive(
-    X_train, y_train, noise_sd=noise_sd,
-    coefficient_sd=1.0, intercept_sd=10.0, inclusion_prior=0.5,
-)
-results = Path("results/exhaustive-sparse")
+search_mode = "exact"  # Set to "beam" explicitly for an accepted approximation.
+settings = dict(noise_sd=noise_sd, coefficient_sd=1.0,
+                intercept_sd=10.0, inclusion_prior=inclusion_prior)
+if search_mode == "exact":
+    fit = fit_exhaustive(X_train, y_train, **settings)
+    weight_name = "posterior"
+    inclusion_name = "inclusion_probability"
+    model_fields = {
+        **{f"include:{name}": mask for name, mask in zip(feature_names, fit.masks.T)},
+        **{f"coef:{name}": coef for name, coef in zip(feature_names, fit.coefficients.T)},
+    }
+elif search_mode == "beam":
+    fit = fit_beam_search(X_train, y_train, **settings, beam_width=8, max_subset_size=4)
+    settings.update(beam_width=int(fit.beam_width), max_subset_size=int(fit.max_subset_size))
+    weight_name = "visited_model_weight"
+    inclusion_name = "visited_model_inclusion_probability"
+    model_fields = {"included_coefficients": [
+        json.dumps({feature_names[j]: float(coefs[j]) for j in mask.nonzero()[0]})
+        for mask, coefs in zip(fit.masks, fit.coefficients)
+    ]}
+else:
+    raise ValueError(f"Unknown search mode: {search_mode}")
+
+results = Path("results/exhaustive-sparse" if search_mode == "exact" else "results/beam-sparse")
 results.mkdir(parents=True, exist_ok=True)
 Path("figures").mkdir(exist_ok=True)
+(results / "search.json").write_text(json.dumps({
+    "mode": search_mode, "features": fit.masks.shape[1], "evaluated_models": len(fit.masks),
+    "total_subsets": str(1 << fit.masks.shape[1]), "settings": settings,
+}, indent=2), encoding="utf-8")
 pd.DataFrame({
     "subset_id": range(len(fit.posterior)),
     "log_evidence": fit.log_evidence,
-    "posterior": fit.posterior,
+    weight_name: fit.posterior,
     "intercept": fit.intercepts,
-    **{f"include:{name}": mask for name, mask in zip(feature_names, fit.masks.T)},
-    **{f"coef:{name}": coef for name, coef in zip(feature_names, fit.coefficients.T)},
-}).sort_values("posterior", ascending=False, kind="stable").to_csv(
+    **model_fields,
+}).sort_values(weight_name, ascending=False, kind="stable").to_csv(
     results / "models.csv", index=False,
 )
 pd.DataFrame({
     "feature": feature_names,
-    "inclusion_probability": fit.inclusion_probabilities,
+    inclusion_name: fit.inclusion_probabilities,
 }).to_csv(results / "inclusion.csv", index=False)
-bma_prediction = fit.predict(X_test)
-pd.DataFrame({"bma_prediction": bma_prediction}).to_csv(results / "predictions.csv", index_label="test_row")
-plot_weight_diagram(fit, feature_names).savefig("figures/weight-diagram.png", dpi=160)
+prediction_name = "bma_prediction" if search_mode == "exact" else "visited_model_prediction"
+pd.DataFrame({prediction_name: fit.predict(X_test)}).to_csv(results / "predictions.csv", index_label="test_row")
+figure_name = "weight-diagram" if search_mode == "exact" else "beam-weight-diagram"
+plot_weight_diagram(fit, feature_names).savefig(f"figures/{figure_name}.png", dpi=160)
 ```
 
-The diagram ranks models by posterior probability, not CV error. Gray cells are excluded features; the neutral color represents an included coefficient near zero. The largest posterior model and the BMA prediction answer different questions. Inclusion probabilities sum model probabilities over subsets that contain the feature; they are not resampling frequencies, and 0.5 is not a universal selection cutoff. Save held-out predictions/metrics and log the exact priors, preprocessing, subset count, sensitivity results, and artifact/cell references in `lab-notebook.md` and `logs/process-log.jsonl`.
+The diagram ranks models by posterior weight, not CV error. Gray cells are excluded features; the neutral color represents an included coefficient near zero. The beam diagram shows only features present in the displayed models. In beam mode the weights, inclusion probabilities, and averaged predictions are conditional on the visited candidate set; call the top subset the best **visited** model, not the global MAP. The omitted posterior mass is unknown. Inclusion probabilities are not resampling frequencies, and 0.5 is not a universal selection cutoff. Save held-out predictions/metrics and log the priors, preprocessing, mode, search limits, evaluated and total subset counts, sensitivity results, and artifact/cell references in `lab-notebook.md` and `logs/process-log.jsonl`.
 
 ## Deliverables
 

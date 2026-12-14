@@ -1,0 +1,14 @@
+{
+  "surface": "AIRA-managed Jupyter kernel via Jupyter MCP",
+  "python": "3.12.12",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.6",
+    "matplotlib": "3.11.2",
+    "threadpoolctl": "3.7.0"
+  },
+  "asset_sha256": "7a45ff8d1aa59b894e69ff147e60d2cd47880bc32b51300e8637a2a7a8c005c9",
+  "skill_sha256": "78b7044220893b64275cbc0dc4e292cf4f71389e2b398df8c826ee303d03751d"
+}

@@ -17,7 +17,7 @@ ASSETS = (
     / "skills/co-scientist/skills/co-scientist-ml-regression/assets"
 )
 sys.path.insert(0, str(ASSETS))
-from exhaustive_sparse import fit_exhaustive
+from exhaustive_sparse import fit_beam_search, fit_exhaustive
 
 
 class ExhaustiveSparseTests(unittest.TestCase):
@@ -102,3 +102,60 @@ class ExhaustiveSparseTests(unittest.TestCase):
             self.assertEqual([tick.get_text() for tick in ax.get_yticklabels()], ["a", "b"])
         finally:
             plt.close(fig)
+
+    def test_beam_search_matches_oracle_on_visited_models(self):
+        X = np.array([[0, 1, 2], [1, 2, 1], [2, 2, 0], [-1, 0, 3], [2, 3, 0]])
+        y = np.array([1, 2, 3, -1, 4])
+        noise, coef_sd, intercept_sd, prior = 0.8, 1.2, 2.0, 0.3
+        holdout = np.array([[0.5, -1, 2], [2, 3, 1]])
+
+        def oracle(subset):
+            A = np.column_stack((np.ones(len(y)), X[:, subset]))
+            variance = np.diag([intercept_sd**2] + [coef_sd**2] * len(subset))
+            covariance = noise**2 * np.eye(len(y)) + A @ variance @ A.T
+            mean = variance @ A.T @ np.linalg.solve(covariance, y)
+            return multivariate_normal.logpdf(y, cov=covariance), holdout[:, subset] @ mean[1:] + mean[0]
+
+        singletons = [(i,) for i in range(3)]
+        best = max(singletons, key=lambda subset: oracle(subset)[0])
+        expected = [(), *singletons, *(s for s in itertools.combinations(range(3), 2) if best[0] in s)]
+        fit = fit_beam_search(
+            X, y, noise_sd=noise, coefficient_sd=coef_sd, intercept_sd=intercept_sd,
+            inclusion_prior=prior, beam_width=1, max_subset_size=2,
+        )
+        visited = [tuple(np.flatnonzero(mask)) for mask in fit.masks]
+        self.assertCountEqual(visited, expected)
+        evidence, predictions = map(np.array, zip(*(oracle(s) for s in visited)))
+        counts = fit.masks.sum(axis=1)
+        weights = softmax(evidence + counts * np.log(prior) + (3 - counts) * np.log1p(-prior))
+        np.testing.assert_allclose(fit.log_evidence, evidence)
+        np.testing.assert_allclose(fit.posterior, weights)
+        np.testing.assert_allclose(fit.inclusion_probabilities, weights @ fit.masks)
+        np.testing.assert_allclose(fit.predict(holdout), weights @ predictions)
+
+    def test_beam_search_handles_500_unscreened_features(self):
+        X = np.random.default_rng(42).standard_normal((80, 500))
+        y = 2 * X[:, -1] - X[:, -3]
+        fit = fit_beam_search(
+            X, y, noise_sd=0.3, inclusion_prior=2 / 500, beam_width=2, max_subset_size=2,
+        )
+        sizes = fit.masks.sum(axis=1)
+        np.testing.assert_array_equal(fit.masks[sizes == 1].sum(axis=0), np.ones(500))
+        self.assertLessEqual(len(fit.masks), 1 + 500 + 2 * 499)
+        np.testing.assert_array_equal(np.flatnonzero(fit.masks[fit.posterior.argmax()]), [497, 499])
+
+    def test_beam_search_rejects_invalid_limits(self):
+        X = np.ones((3, 1))
+        for design, overrides, message in [
+            (np.ones((3, 501)), {}, "1 to 500"),
+            (X, {"max_subset_size": 0}, "max_subset_size"),
+            (X, {"max_subset_size": 6}, "max_subset_size"),
+            (X, {"beam_width": 9}, "beam_width"),
+            (X, {"beam_width": 1.5}, "beam_width"),
+            (X, {"beam_width": True}, "beam_width"),
+            (X, {"inclusion_prior": 1}, "inclusion_prior"),
+        ]:
+            with self.subTest(shape=design.shape, overrides=overrides):
+                settings = {"noise_sd": 1, "inclusion_prior": 0.1} | overrides
+                with self.assertRaisesRegex(ValueError, message):
+                    fit_beam_search(design, np.ones(3), **settings)

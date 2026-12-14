@@ -1,0 +1,30 @@
+{
+  "available": true,
+  "pass": true,
+  "gates": [
+    {
+      "name": "seed_presence",
+      "passed": true,
+      "detail": "All RNG-using cells have a seed set (in-cell or earlier)."
+    },
+    {
+      "name": "env_capture",
+      "passed": true,
+      "detail": "Environment captured (requirements.txt)."
+    },
+    {
+      "name": "no_error_in_cited",
+      "passed": true,
+      "detail": "No cited cell shows errors or stderr."
+    },
+    {
+      "name": "citation_coverage",
+      "passed": true,
+      "detail": "22/22 numeric claims cite a cell (100% ≥ 80% required)."
+    }
+  ],
+  "unknown_citations": [],
+  "figure_orphans": [],
+  "report_thinness": [],
+  "skill_usage_mismatches": []
+}
