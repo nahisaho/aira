@@ -43,7 +43,10 @@ export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: File
         fetch(filesApi.downloadUrl(projectId, fileId))
           .then((res) => res.arrayBuffer())
           .then((buf) => {
-            const wb = XLSX.read(buf, { type: 'array' });
+            const wb = XLSX.read(buf, {
+              type: 'array',
+              ...(ext === 'csv' ? { codepage: 65001 } : {}),
+            });
             const parsed = wb.SheetNames.map((name) => ({
               name,
               html: XLSX.utils.sheet_to_html(wb.Sheets[name], { editable: false }),
@@ -80,7 +83,7 @@ export function FileViewer({ projectId, fileId, filePath, onOpenFileLink }: File
       }
     });
     return unsub;
-  }, [projectId, fileId, isImage, isPdf, isExcel, isPythonBytecode]);
+  }, [projectId, fileId, ext, isImage, isPdf, isExcel, isPythonBytecode]);
 
   return (
     <div className={`h-full min-h-0 flex flex-col ${light ? 'bg-white' : 'bg-gray-800'}`}>

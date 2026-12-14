@@ -1,17 +1,41 @@
 import { test, expect, type Page } from '@playwright/test';
+import * as XLSX from 'xlsx';
 
 test.beforeEach(async ({ page }) => {
   const projectId = '11111111-1111-4111-8111-111111111111';
   const textFiles = ['alpha.txt', 'beta.txt', 'gamma.txt'];
-  const files = [...textFiles, 'z-cache.PYC'].map((file_path, index) => ({
-    id: `file-${index}`,
-    project_id: projectId,
-    file_path,
-    source: 'agent',
-    size_bytes: 20,
-  }));
+  const files = [...textFiles, 'z-cache.PYC', 'results.csv', 'bom.CSV', 'results.xlsx'].map(
+    (file_path, index) => ({
+      id: `file-${index}`,
+      project_id: projectId,
+      file_path,
+      source: 'agent',
+      size_bytes: 20,
+    }),
+  );
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/files/file-4/download') || path.endsWith('/files/file-5/download')) {
+      const bom = path.includes('file-5') ? '\uFEFF' : '';
+      await route.fulfill({
+        contentType: 'application/octet-stream',
+        body: Buffer.from(`${bom}name,description\n試料,"日本語, 改行\nを含む"\n`, 'utf8'),
+      });
+      return;
+    }
+    if (path.endsWith('/files/file-6/download')) {
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(
+        workbook,
+        XLSX.utils.aoa_to_sheet([['項目', '測定値']]),
+        'Sheet1',
+      );
+      await route.fulfill({
+        contentType: 'application/octet-stream',
+        body: XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }),
+      });
+      return;
+    }
     const data =
       path === '/api/projects'
         ? [{ id: projectId, name: 'File tab test' }]
@@ -34,11 +58,19 @@ test.beforeEach(async ({ page }) => {
   await page.getByText('File tab test', { exact: true }).click();
   const viewButtons = page.getByRole('button', { name: /👁/ });
   await expect(viewButtons).toHaveCount(files.length);
-  for (let index = 0; index < textFiles.length; index++) {
-    await viewButtons.nth(index).click();
+  for (const name of textFiles) {
+    await viewFile(page, name);
   }
   await expect(page.getByRole('tab')).toHaveCount(4);
 });
+
+async function viewFile(page: Page, name: string) {
+  await page
+    .getByTitle(name, { exact: true })
+    .locator('..')
+    .getByRole('button', { name: /👁/ })
+    .click();
+}
 
 test('keeps Python bytecode downloadable without requesting a text preview', async ({ page }) => {
   let bytecodePreviewRequested = false;
@@ -50,7 +82,7 @@ test('keeps Python bytecode downloadable without requesting a text preview', asy
 
   const panel = page.getByRole('tabpanel');
   await expect(panel.getByText('Preview content', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /👁/ }).last().click();
+  await viewFile(page, 'z-cache.PYC');
   await expect(panel.getByText('Python bytecode files cannot be previewed.')).toBeVisible();
   await expect(panel.locator('pre')).toHaveCount(0);
   await expect(panel.getByRole('link', { name: /Download/ })).toHaveAttribute(
@@ -58,6 +90,18 @@ test('keeps Python bytecode downloadable without requesting a text preview', asy
     /\/files\/file-3\/download$/,
   );
   expect(bytecodePreviewRequested).toBe(false);
+});
+
+test('displays UTF-8 CSVs with and without BOM and preserves Excel previews', async ({ page }) => {
+  const panel = page.getByRole('tabpanel');
+  for (const name of ['results.csv', 'bom.CSV']) {
+    await viewFile(page, name);
+    await expect(panel.getByRole('cell', { name: '試料', exact: true })).toBeVisible();
+    await expect(panel.getByRole('cell', { name: '日本語, 改行 を含む' })).toBeVisible();
+  }
+  await viewFile(page, 'results.xlsx');
+  await expect(panel.getByRole('cell', { name: '項目', exact: true })).toBeVisible();
+  await expect(panel.getByRole('cell', { name: '測定値', exact: true })).toBeVisible();
 });
 
 async function dragTab(page: Page, source: string, target: string) {
