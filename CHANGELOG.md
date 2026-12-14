@@ -2,6 +2,12 @@
 
 All notable changes to AIRA are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Co-Scientist の Jupyter 回帰スキルに全状態探索を追加。1〜15 特徴の全候補（切片のみを含む）を評価し、モデル事後確率・特徴量の事後包含確率・ベイズモデル平均による予測を CSV に、上位モデルの係数を Weight Diagram に出力できる。
+
 ## [v3.18.0] — 2026-12-01 — UI・Markdown 表示改善
 
 - 中央ペインをチャット固定のタブ形式に変更し、ファイルタブの表示・並び替え・閉じる操作に対応。
